@@ -1212,6 +1212,148 @@
         gap: 8px;
       }
 
+      /* Sticker Layers Stack & Active Layer Banner */
+      .sticker-layer-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 184px;
+        overflow-y: auto;
+      }
+
+      .sticker-layer-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 24px 24px 24px 24px;
+        gap: 3px;
+        align-items: stretch;
+      }
+
+      .sticker-layer-btn {
+        width: 100%;
+        height: 30px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 8px;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-panel);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--ink-secondary);
+        text-align: left;
+      }
+
+      .sticker-layer-btn:hover {
+        border-color: var(--ink-secondary);
+        color: var(--ink-primary);
+      }
+
+      .sticker-layer-btn.is-active {
+        border-color: var(--rule-ink);
+        background: var(--accent-tint);
+        color: var(--ink-primary);
+        font-weight: 500;
+      }
+
+      .sticker-layer-btn.is-hidden-layer {
+        opacity: 0.52;
+      }
+
+      .layer-kind-tag {
+        font-family: var(--font-mono);
+        font-size: 9px;
+        padding: 1px 4px;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-subtle);
+        color: var(--ink-secondary);
+        flex-shrink: 0;
+      }
+
+      .sticker-layer-btn.is-active .layer-kind-tag {
+        border-color: var(--rule-ink);
+        background: var(--accent);
+        color: var(--ink-primary);
+      }
+
+      .layer-name-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .layer-ctrl-btn {
+        width: 100%;
+        height: 30px;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-panel);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--ink-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .layer-ctrl-btn:hover:not(:disabled) {
+        border-color: var(--rule-ink);
+        color: var(--ink-primary);
+      }
+
+      .layer-ctrl-btn:disabled {
+        opacity: 0.32;
+        cursor: not-allowed;
+      }
+
+      .layer-ctrl-btn.is-on {
+        color: var(--ink-primary);
+      }
+
+      .layer-ctrl-btn.is-danger:hover:not(:disabled) {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      .active-layer-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--rule-ink);
+      }
+
+      .active-layer-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .active-layer-title {
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .active-layer-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .dropzone-compact {
+        padding: 9px 10px;
+      }
+
       /* Toggle Switch Row (Hairline Style) */
       .toggle-row {
         position: relative;
@@ -1973,16 +2115,6 @@
               </div>
 
               <div class="control-group">
-                <span class="control-label">Sticker Cut</span>
-                <div class="segmented" role="group" aria-label="Sticker Cut Shape">
-                  <button type="button" class="seg-btn is-active" data-mockup-shape="diecut">Die-Cut</button>
-                  <button type="button" class="seg-btn" data-mockup-shape="rounded">Rounded</button>
-                  <button type="button" class="seg-btn" data-mockup-shape="square">Square</button>
-                  <button type="button" class="seg-btn" data-mockup-shape="circle">Circle</button>
-                </div>
-              </div>
-
-              <div class="control-group">
                 <span class="control-label">Mockup Surface</span>
                 <div class="segmented" role="group" aria-label="Mockup Surface Backdrop">
                   <button type="button" class="seg-btn is-active" data-mockup-surface="studio">Studio</button>
@@ -2038,7 +2170,124 @@
                 </div>
               </div>
 
+              <!-- STICKER LAYERS STACK -->
               <div class="panel-section-rule">
+                <div class="control-header">
+                  <span class="control-label">Sticker Layers</span>
+                  <span class="control-readout" id="mockup-layers-count">1 layer</span>
+                </div>
+
+                <div class="btn-grid-2">
+                  <button type="button" class="chip-btn" id="add-img-layer-btn">+ Upload Sticker</button>
+                  <button type="button" class="chip-btn" id="add-emblem-layer-btn">+ Add Emblem</button>
+                </div>
+
+                <div id="sticker-layer-dropzone" class="dropzone dropzone-compact" tabindex="0" role="button" aria-label="Upload sticker image layer">
+                  <div class="dropzone-title">
+                    <span>Drop PNG / SVG / Photo</span>
+                    <span class="mono" style="font-size: 11px">+ Layer</span>
+                  </div>
+                  <input id="sticker-layer-file-input" type="file" accept="image/*" multiple class="hidden" />
+                  <input id="replace-layer-file-input" type="file" accept="image/*" class="hidden" />
+                </div>
+
+                <div id="mockup-layers-list" class="sticker-layer-list" role="list" aria-label="Sticker Layers"></div>
+              </div>
+
+              <!-- ACTIVE LAYER SETTINGS -->
+              <div class="panel-section-rule">
+                <div class="active-layer-banner">
+                  <div class="active-layer-top">
+                    <span class="active-layer-title" id="active-layer-label">Layer: Mudman Emblem</span>
+                    <div class="active-layer-actions">
+                      <button type="button" class="font-clear-btn hidden" id="replace-layer-img-btn">Replace</button>
+                      <button type="button" class="font-clear-btn" id="duplicate-layer-btn">Duplicate</button>
+                    </div>
+                  </div>
+                  <div class="control-group" style="gap: 4px">
+                    <span class="control-label">Canvas Drag</span>
+                    <div class="segmented" role="group" aria-label="Canvas Interaction Mode">
+                      <button type="button" class="seg-btn is-active" data-canvas-drag="peel">Peel Corner</button>
+                      <button type="button" class="seg-btn" data-canvas-drag="move">Move Layer</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="control-group">
+                  <div class="control-header">
+                    <label class="control-label" for="layer-pos-x-slider">Position X</label>
+                    <span class="control-readout">
+                      <span id="layer-pos-x-val">0px</span>
+                      <button type="button" class="reset-mini" data-reset="layerPosX" title="Center X">↺</button>
+                    </span>
+                  </div>
+                  <input id="layer-pos-x-slider" type="range" min="-420" max="420" step="2" value="0" />
+                </div>
+
+                <div class="control-group">
+                  <div class="control-header">
+                    <label class="control-label" for="layer-pos-y-slider">Position Y</label>
+                    <span class="control-readout">
+                      <span id="layer-pos-y-val">0px</span>
+                      <button type="button" class="reset-mini" data-reset="layerPosY" title="Center Y">↺</button>
+                    </span>
+                  </div>
+                  <input id="layer-pos-y-slider" type="range" min="-420" max="420" step="2" value="0" />
+                </div>
+
+                <div class="control-group">
+                  <div class="control-header">
+                    <label class="control-label" for="layer-scale-slider">Layer Scale</label>
+                    <span class="control-readout">
+                      <span id="layer-scale-val">100%</span>
+                      <button type="button" class="reset-mini" data-reset="layerScale" title="Reset Layer Scale">↺</button>
+                    </span>
+                  </div>
+                  <input id="layer-scale-slider" type="range" min="20" max="160" step="1" value="100" />
+                </div>
+
+                <div class="control-group">
+                  <div class="control-header">
+                    <label class="control-label" for="layer-rotation-slider">Layer Rotation</label>
+                    <span class="control-readout">
+                      <span id="layer-rotation-val">0°</span>
+                      <button type="button" class="reset-mini" data-reset="layerRotation" title="Reset Layer Rotation">↺</button>
+                    </span>
+                  </div>
+                  <input id="layer-rotation-slider" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+
+                <div class="control-group">
+                  <div class="control-header">
+                    <label class="control-label" for="layer-opacity-slider">Layer Opacity</label>
+                    <span class="control-readout">
+                      <span id="layer-opacity-val">100%</span>
+                      <button type="button" class="reset-mini" data-reset="layerOpacity" title="Reset Layer Opacity">↺</button>
+                    </span>
+                  </div>
+                  <input id="layer-opacity-slider" type="range" min="10" max="100" step="1" value="100" />
+                </div>
+
+                <div id="layer-image-fit-group" class="control-group hidden">
+                  <span class="control-label">Sticker Image Fit</span>
+                  <div class="segmented" role="group" aria-label="Sticker Image Fit">
+                    <button type="button" class="seg-btn is-active" data-layer-img-fit="contain">Contain</button>
+                    <button type="button" class="seg-btn" data-layer-img-fit="cover">Fill Cut</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-section-rule">
+                <div class="control-group">
+                  <span class="control-label">Sticker Cut</span>
+                  <div class="segmented" role="group" aria-label="Sticker Cut Shape">
+                    <button type="button" class="seg-btn is-active" data-mockup-shape="diecut">Die-Cut</button>
+                    <button type="button" class="seg-btn" data-mockup-shape="rounded">Rounded</button>
+                    <button type="button" class="seg-btn" data-mockup-shape="square">Square</button>
+                    <button type="button" class="seg-btn" data-mockup-shape="circle">Circle</button>
+                  </div>
+                </div>
+
                 <label class="toggle-row">
                   <span class="toggle-row-text">
                     <span>Backing Border</span>
@@ -2078,7 +2327,7 @@
                 <label class="toggle-row">
                   <span class="toggle-row-text">
                     <span>Keyline Outline</span>
-                    <span class="toggle-subtext">Inner cut contour around symbol</span>
+                    <span class="toggle-subtext">Inner cut contour around artwork</span>
                   </span>
                   <input id="mockup-outline-toggle" class="toggle-input" type="checkbox" />
                   <span class="switch"></span>
@@ -2473,15 +2722,30 @@
           pngTransparent: false,
           zoom: "fit", // 0.5 | 1 | "fit"
           activePanel: "font", // "font" | "symmetry" | "color" | "mockup" | "export"
-          drawerOpen: typeof window !== "undefined" ? window.innerWidth > 900 : true,
-          mockup: {
+          drawerOpen: typeof window !== "undefined" ? window.innerWidth > 900 : true
+        };
+
+        let nextMockupLayerSeq = 2;
+
+        function createMockupLayer(overrides = {}) {
+          const safeOverrides = { ...overrides };
+          delete safeOverrides.id;
+          const id = overrides.id || `layer-${nextMockupLayerSeq++}`;
+          return {
+            id,
+            sourceType: "emblem", // "emblem" | "image"
+            name: "Mudman Emblem",
+            visible: true,
+            imageDataUrl: null,
+            imageAspect: 1,
+            imageBounds: { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5 },
+            imageFit: "contain", // "contain" | "cover"
+            posX: 0,
+            posY: 0,
+            scale: 100, // 20..160 (%)
+            layerRotation: 0, // -180..180 (deg)
+            opacity: 100, // 10..100 (%)
             shape: "diecut", // "diecut" | "rounded" | "square" | "circle"
-            surface: "studio", // "studio" | "image" | "checker" | "canvas"
-            bgImageDataUrl: null,
-            bgImageName: "",
-            bgImageFit: "cover", // "cover" | "contain"
-            bgImageBlur: 0, // 0..24
-            bgImageDim: 0, // 0..75
             borderOn: true,
             borderWidth: 44,
             borderColor: "#ffffff",
@@ -2499,9 +2763,37 @@
             shadowBlur: 24, // 0..80
             shadowAngle: 65, // 0..359
             shadowColor: "#111111",
-            pointerX: 0, // -1..1 subtle live light tilt
-            pointerY: 0
+            ...safeOverrides
+          };
+        }
+
+        function getActiveMockupLayer() {
+          const mk = state.mockup;
+          if (!Array.isArray(mk.layers) || mk.layers.length === 0) {
+            const fallback = createMockupLayer({ id: "layer-1" });
+            mk.layers = [fallback];
+            mk.activeLayerId = fallback.id;
+            return fallback;
           }
+          const found = mk.layers.find((l) => l.id === mk.activeLayerId);
+          if (found) return found;
+          const topLayer = mk.layers[mk.layers.length - 1];
+          mk.activeLayerId = topLayer.id;
+          return topLayer;
+        }
+
+        state.mockup = {
+          surface: "studio", // "studio" | "image" | "checker" | "canvas"
+          bgImageDataUrl: null,
+          bgImageName: "",
+          bgImageFit: "cover", // "cover" | "contain"
+          bgImageBlur: 0, // 0..24
+          bgImageDim: 0, // 0..75
+          dragMode: "peel", // "peel" | "move"
+          layers: [createMockupLayer({ id: "layer-1" })],
+          activeLayerId: "layer-1",
+          pointerX: 0, // -1..1 subtle live light tilt
+          pointerY: 0
         };
 
         const SVG_NS = "http://www.w3.org/2000/svg";
@@ -2606,6 +2898,27 @@
           bgImageBlurVal: document.getElementById("bg-image-blur-val"),
           bgImageDim: document.getElementById("bg-image-dim"),
           bgImageDimVal: document.getElementById("bg-image-dim-val"),
+          mockupLayersCount: document.getElementById("mockup-layers-count"),
+          addImgLayerBtn: document.getElementById("add-img-layer-btn"),
+          addEmblemLayerBtn: document.getElementById("add-emblem-layer-btn"),
+          stickerLayerDropzone: document.getElementById("sticker-layer-dropzone"),
+          stickerLayerFileInput: document.getElementById("sticker-layer-file-input"),
+          replaceLayerFileInput: document.getElementById("replace-layer-file-input"),
+          mockupLayersList: document.getElementById("mockup-layers-list"),
+          activeLayerLabel: document.getElementById("active-layer-label"),
+          replaceLayerImgBtn: document.getElementById("replace-layer-img-btn"),
+          duplicateLayerBtn: document.getElementById("duplicate-layer-btn"),
+          layerPosXSlider: document.getElementById("layer-pos-x-slider"),
+          layerPosXVal: document.getElementById("layer-pos-x-val"),
+          layerPosYSlider: document.getElementById("layer-pos-y-slider"),
+          layerPosYVal: document.getElementById("layer-pos-y-val"),
+          layerScaleSlider: document.getElementById("layer-scale-slider"),
+          layerScaleVal: document.getElementById("layer-scale-val"),
+          layerRotationSlider: document.getElementById("layer-rotation-slider"),
+          layerRotationVal: document.getElementById("layer-rotation-val"),
+          layerOpacitySlider: document.getElementById("layer-opacity-slider"),
+          layerOpacityVal: document.getElementById("layer-opacity-val"),
+          layerImageFitGroup: document.getElementById("layer-image-fit-group"),
           mockupBorderToggle: document.getElementById("mockup-border-toggle"),
           mockupBorderControls: document.getElementById("mockup-border-controls"),
           mockupBorderWidth: document.getElementById("mockup-border-width"),
@@ -3161,7 +3474,11 @@
           const node = document.createElementNS(SVG_NS, tag);
           for (const [k, v] of Object.entries(attrs)) {
             if (v !== undefined && v !== null) {
-              node.setAttribute(k, String(v));
+              if (k === "xlink:href") {
+                node.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", String(v));
+              } else {
+                node.setAttribute(k, String(v));
+              }
             }
           }
           return node;
@@ -3412,7 +3729,99 @@
           };
         }
 
-        function computeDiecutProjBounds(basePaths, symTransforms, emblemScale, padWorld, nx, ny) {
+        function transformLayerPoint(lx, ly, layer) {
+          const lScale = (layer.scale ?? 100) / 100;
+          const rad = ((layer.layerRotation || 0) * Math.PI) / 180;
+          const cosL = Math.cos(rad);
+          const sinL = Math.sin(rad);
+          const dx = (lx - 540) * lScale;
+          const dy = (ly - 540) * lScale;
+          return [
+            540 + (layer.posX || 0) + dx * cosL - dy * sinL,
+            540 + (layer.posY || 0) + dx * sinL + dy * cosL
+          ];
+        }
+
+        function getLayerTransformString(layer) {
+          const cx = (540 + (layer.posX || 0)).toFixed(2);
+          const cy = (540 + (layer.posY || 0)).toFixed(2);
+          const lRot = (layer.layerRotation || 0).toFixed(2);
+          const lScale = ((layer.scale ?? 100) / 100).toFixed(4);
+          return `translate(${cx}, ${cy}) rotate(${lRot}) scale(${lScale}) translate(-540, -540)`;
+        }
+
+        function getBadgeProjBounds(shape, nx, ny, layer) {
+          const halfBox = 400;
+          const r = shape === "circle" ? 400 : shape === "square" ? 16 : 136;
+          const inner = halfBox - r;
+          const cPts = [
+            [540 + inner, 540 + inner],
+            [540 - inner, 540 + inner],
+            [540 - inner, 540 - inner],
+            [540 + inner, 540 - inner]
+          ];
+          let minProj = Infinity;
+          let maxProj = -Infinity;
+          for (let q = 0; q < 4; q++) {
+            const [cx, cy] = cPts[q];
+            const startAng = q * Math.PI * 0.5;
+            for (let s = 0; s <= 10; s++) {
+              const ang = startAng + (s / 10) * Math.PI * 0.5;
+              const lx = cx + Math.cos(ang) * r;
+              const ly = cy + Math.sin(ang) * r;
+              const [wx, wy] = transformLayerPoint(lx, ly, layer);
+              const proj = wx * nx + wy * ny;
+              if (proj < minProj) minProj = proj;
+              if (proj > maxProj) maxProj = proj;
+            }
+          }
+          return { minProj, maxProj };
+        }
+
+        function getImageBoxInLocalSpace(layer) {
+          const maxBox = layer.shape === "diecut" ? 700 : 760;
+          const ar = Math.max(0.2, Math.min(5, layer.imageAspect || 1));
+          const imgW = ar >= 1 ? maxBox : maxBox * ar;
+          const imgH = ar >= 1 ? maxBox / ar : maxBox;
+          return {
+            imgX: 540 - imgW * 0.5,
+            imgY: 540 - imgH * 0.5,
+            imgW,
+            imgH
+          };
+        }
+
+        function computeImageDiecutProjBounds(layer, nx, ny) {
+          const { imgX, imgY, imgW, imgH } = getImageBoxInLocalSpace(layer);
+          const b = layer.imageBounds || { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5 };
+          const x0 = imgX + (0.5 + b.minX) * imgW;
+          const x1 = imgX + (0.5 + b.maxX) * imgW;
+          const y0 = imgY + (0.5 + b.minY) * imgH;
+          const y1 = imgY + (0.5 + b.maxY) * imgH;
+          const corners = [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1]
+          ];
+          let minProj = Infinity;
+          let maxProj = -Infinity;
+          for (const [lx, ly] of corners) {
+            const [wx, wy] = transformLayerPoint(lx, ly, layer);
+            const proj = wx * nx + wy * ny;
+            if (proj < minProj) minProj = proj;
+            if (proj > maxProj) maxProj = proj;
+          }
+          const lScale = (layer.scale ?? 100) / 100;
+          const extra =
+            ((layer.borderOn ? layer.borderWidth : 0) + (layer.outlineOn ? layer.outlineWidth : 0)) * lScale;
+          return {
+            minProj: minProj - extra,
+            maxProj: maxProj + extra
+          };
+        }
+
+        function computeDiecutProjBounds(basePaths, symTransforms, emblemScale, padWorld, nx, ny, layer) {
           const rad = (state.rotation * Math.PI) / 180;
           const cosR = Math.cos(rad);
           const sinR = Math.sin(rad);
@@ -3420,7 +3829,6 @@
           const fx = state.flipX ? -1 : 1;
           const fy = state.flipY ? -1 : 1;
 
-          // Transform every base glyph coordinate through base-glyph + symmetry transforms
           const transformedBasePts = [];
           for (const gp of basePaths) {
             for (const [rx, ry] of extractPathCoords(gp.d)) {
@@ -3435,8 +3843,10 @@
           }
 
           if (transformedBasePts.length === 0) {
-            const cProj = 540 * (nx + ny);
-            return { minProj: cProj - 320, maxProj: cProj + 320 };
+            const [cx, cy] = transformLayerPoint(540, 540, layer);
+            const cProj = cx * nx + cy * ny;
+            const halfSpan = 320 * ((layer.scale ?? 100) / 100);
+            return { minProj: cProj - halfSpan, maxProj: cProj + halfSpan };
           }
 
           const parseSymFn = (tf) => {
@@ -3468,23 +3878,83 @@
             const fn = parseSymFn(tf);
             for (const [bx, by] of transformedBasePts) {
               const [ux, uy] = fn(bx, by);
-              const wx = 540 + ux * emblemScale;
-              const wy = 540 + uy * emblemScale;
+              const lx = 540 + ux * emblemScale;
+              const ly = 540 + uy * emblemScale;
+              const [wx, wy] = transformLayerPoint(lx, ly, layer);
               const proj = wx * nx + wy * ny;
               if (proj < minProj) minProj = proj;
               if (proj > maxProj) maxProj = proj;
             }
           }
 
-          const padProj = padWorld * 0.5;
+          const lScale = (layer.scale ?? 100) / 100;
+          const padProj = padWorld * 0.5 * lScale;
           return {
             minProj: minProj - padProj,
             maxProj: maxProj + padProj
           };
         }
 
-        function createMockupEmblemGroup(basePaths, symTransforms, emblemScale, opts = {}) {
-          const mk = state.mockup;
+        function buildImageContourFilter(filterId, color, opacity, expandPx) {
+          const filter = createSvgEl("filter", {
+            id: filterId,
+            filterUnits: "userSpaceOnUse",
+            x: -360,
+            y: -360,
+            width: 1800,
+            height: 1800
+          });
+          let shapeResult = "SourceAlpha";
+          if (expandPx > 0.5) {
+            filter.appendChild(
+              createSvgEl("feMorphology", {
+                in: "SourceAlpha",
+                operator: "dilate",
+                radius: expandPx.toFixed(1),
+                result: "dilated"
+              })
+            );
+            const smoothStd = Math.min(9, Math.max(1.2, expandPx * 0.24));
+            filter.appendChild(
+              createSvgEl("feGaussianBlur", {
+                in: "dilated",
+                stdDeviation: smoothStd.toFixed(2),
+                result: "blurred"
+              })
+            );
+            const ct = createSvgEl("feComponentTransfer", {
+              in: "blurred",
+              result: "crispMask"
+            });
+            ct.appendChild(
+              createSvgEl("feFuncA", {
+                type: "linear",
+                slope: "20",
+                intercept: "-9.5"
+              })
+            );
+            filter.appendChild(ct);
+            shapeResult = "crispMask";
+          }
+          filter.appendChild(
+            createSvgEl("feFlood", {
+              "flood-color": color,
+              "flood-opacity": String(opacity ?? 1),
+              result: "colorFill"
+            })
+          );
+          filter.appendChild(
+            createSvgEl("feComposite", {
+              in: "colorFill",
+              in2: shapeResult,
+              operator: "in",
+              result: "coloredContour"
+            })
+          );
+          return filter;
+        }
+
+        function createMockupEmblemGroup(basePaths, symTransforms, emblemScale, layer, opts = {}) {
           const offsetShift = state.strokeOffset * 2;
           const outerW = state.outerStroke > 0 ? Math.max(0, state.outerStroke + offsetShift) : 0;
           const gapW = state.gapStroke > 0 ? Math.max(0, state.gapStroke + offsetShift) : 0;
@@ -3516,13 +3986,15 @@
           };
 
           if (opts.silhouetteOnly) {
-            const extra = (mk.outlineOn ? mk.outlineWidth * 2 : 0) + (mk.borderOn && mk.shape === "diecut" ? mk.borderWidth * 2 : 0);
+            const extra =
+              (layer.outlineOn ? layer.outlineWidth * 2 : 0) +
+              (layer.borderOn && layer.shape === "diecut" ? layer.borderWidth * 2 : 0);
             const silW = outerW + extra;
             appendInstances(scene, {
               fill: opts.fill || "#ffffff",
               stroke: silW > 0 ? opts.stroke || opts.fill || "#ffffff" : "none",
               "stroke-width": silW,
-              "stroke-linejoin": mk.borderOn || mk.outlineOn ? "round" : "miter",
+              "stroke-linejoin": layer.borderOn || layer.outlineOn ? "round" : "miter",
               "stroke-linecap": "round",
               "stroke-miterlimit": "10",
               "fill-rule": "evenodd"
@@ -3530,9 +4002,8 @@
             return scene;
           }
 
-          if (mk.shape === "diecut" && mk.borderOn) {
-            const borderTotalW = outerW + (mk.outlineOn ? mk.outlineWidth * 2 : 0) + mk.borderWidth * 2;
-            // Subtle tactile vinyl cut edge
+          if (layer.shape === "diecut" && layer.borderOn) {
+            const borderTotalW = outerW + (layer.outlineOn ? layer.outlineWidth * 2 : 0) + layer.borderWidth * 2;
             appendInstances(scene, {
               fill: "none",
               stroke: "rgba(20, 20, 20, 0.16)",
@@ -3541,19 +4012,19 @@
               "stroke-linecap": "round"
             });
             appendInstances(scene, {
-              fill: mk.borderColor,
-              stroke: mk.borderColor,
+              fill: layer.borderColor,
+              stroke: layer.borderColor,
               "stroke-width": borderTotalW,
               "stroke-linejoin": "round",
               "stroke-linecap": "round"
             });
           }
 
-          if (mk.outlineOn) {
-            const outlineTotalW = outerW + mk.outlineWidth * 2;
+          if (layer.outlineOn) {
+            const outlineTotalW = outerW + layer.outlineWidth * 2;
             appendInstances(scene, {
-              fill: mk.outlineColor,
-              stroke: mk.outlineColor,
+              fill: layer.outlineColor,
+              stroke: layer.outlineColor,
               "stroke-width": outlineTotalW,
               "stroke-linejoin": "round",
               "stroke-linecap": "round"
@@ -3595,58 +4066,156 @@
           return scene;
         }
 
-        function createMockupCardShape(attrs = {}) {
-          const mk = state.mockup;
-          if (mk.shape === "circle") {
-            return createSvgEl("circle", { cx: 540, cy: 540, r: 400, ...attrs });
+        function createMockupCardShape(layer, attrs = {}, inset = 0) {
+          if (layer.shape === "circle") {
+            return createSvgEl("circle", { cx: 540, cy: 540, r: Math.max(20, 400 - inset), ...attrs });
           }
-          const rx = mk.shape === "square" ? 16 : 136;
-          return createSvgEl("rect", { x: 140, y: 140, width: 800, height: 800, rx, ry: rx, ...attrs });
+          const baseRx = layer.shape === "square" ? 16 : 136;
+          const rx = Math.max(4, baseRx - inset * 0.65);
+          const size = Math.max(40, 800 - inset * 2);
+          return createSvgEl("rect", {
+            x: 140 + inset,
+            y: 140 + inset,
+            width: size,
+            height: size,
+            rx,
+            ry: rx,
+            ...attrs
+          });
+        }
+
+        function createMockupImageNode(layer, sid, mode = "full") {
+          const { imgX, imgY, imgW, imgH } = getImageBoxInLocalSpace(layer);
+          const isBadge = layer.shape !== "diecut";
+
+          if (!layer.imageDataUrl) {
+            // Fallback empty placeholder badge/frame if image not uploaded
+            return createMockupCardShape(layer, {
+              fill: "#e7e5dd",
+              stroke: "#111111",
+              "stroke-width": 2,
+              "stroke-dasharray": "8 6"
+            });
+          }
+
+          if (isBadge) {
+            const pad = layer.borderOn ? Math.min(180, layer.borderWidth) : 0;
+            const innerSize = Math.max(60, 800 - pad * 2);
+            const boxX = 140 + pad;
+            const boxY = 140 + pad;
+            const g = createSvgEl("g", { "clip-path": `url(#badge-clip-${sid})` });
+            const baseAttrs = {
+              x: boxX,
+              y: boxY,
+              width: innerSize,
+              height: innerSize,
+              href: layer.imageDataUrl,
+              "xlink:href": layer.imageDataUrl,
+              preserveAspectRatio: layer.imageFit === "cover" ? "xMidYMid slice" : "xMidYMid meet"
+            };
+            if (mode === "showthrough") {
+              g.appendChild(createSvgEl("image", baseAttrs));
+              return g;
+            }
+            if (layer.outlineOn) {
+              g.appendChild(createSvgEl("image", { ...baseAttrs, filter: `url(#img-outline-filter-${sid})` }));
+            }
+            g.appendChild(createSvgEl("image", baseAttrs));
+            return g;
+          }
+
+          // Die-Cut custom image with contour border & outline
+          const g = createSvgEl("g");
+          const imgAttrs = {
+            x: imgX.toFixed(1),
+            y: imgY.toFixed(1),
+            width: imgW.toFixed(1),
+            height: imgH.toFixed(1),
+            href: layer.imageDataUrl,
+            "xlink:href": layer.imageDataUrl,
+            preserveAspectRatio: "xMidYMid meet"
+          };
+
+          if (mode === "silhouette") {
+            g.appendChild(createSvgEl("image", { ...imgAttrs, filter: `url(#img-sil-filter-${sid})` }));
+            return g;
+          }
+          if (mode === "showthrough") {
+            g.appendChild(createSvgEl("image", imgAttrs));
+            return g;
+          }
+
+          if (layer.borderOn) {
+            g.appendChild(createSvgEl("image", { ...imgAttrs, filter: `url(#img-rim-filter-${sid})` }));
+            g.appendChild(createSvgEl("image", { ...imgAttrs, filter: `url(#img-border-filter-${sid})` }));
+          }
+          if (layer.outlineOn) {
+            g.appendChild(createSvgEl("image", { ...imgAttrs, filter: `url(#img-outline-filter-${sid})` }));
+          }
+          g.appendChild(createSvgEl("image", imgAttrs));
+          return g;
+        }
+
+        function buildFinishGradient(id, finish, gloss, pointerX, pointerY, cx = 540, cy = 540, scale = 1) {
+          const shiftX = (pointerX || 0) * 180 * scale;
+          const shiftY = (pointerY || 0) * 140 * scale;
+          const half = 420 * scale;
+          const x1 = (cx - half + shiftX).toFixed(1);
+          const y1 = (cy - half * 1.05 + shiftY).toFixed(1);
+          const x2 = (cx + half + shiftX).toFixed(1);
+          const y2 = (cy + half * 0.95 + shiftY).toFixed(1);
+          const glossIntensity = Math.max(0, Math.min(1, gloss / 100));
+
+          const grad = createSvgEl("linearGradient", {
+            id,
+            gradientUnits: "userSpaceOnUse",
+            x1,
+            y1,
+            x2,
+            y2,
+            "data-finish-grad": "1",
+            "data-base-cx": cx.toFixed(1),
+            "data-base-cy": cy.toFixed(1),
+            "data-base-scale": scale.toFixed(3)
+          });
+
+          if (finish === "holo") {
+            const baseOp = (0.12 + glossIntensity * 0.42).toFixed(3);
+            const peakOp = (0.2 + glossIntensity * 0.55).toFixed(3);
+            grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": "0" }));
+            grad.appendChild(createSvgEl("stop", { offset: "24%", "stop-color": "#00e5ff", "stop-opacity": baseOp }));
+            grad.appendChild(createSvgEl("stop", { offset: "40%", "stop-color": "#d8ff1f", "stop-opacity": peakOp }));
+            grad.appendChild(createSvgEl("stop", { offset: "54%", "stop-color": "#ffffff", "stop-opacity": (0.25 + glossIntensity * 0.48).toFixed(3) }));
+            grad.appendChild(createSvgEl("stop", { offset: "68%", "stop-color": "#ff4fd8", "stop-opacity": peakOp }));
+            grad.appendChild(createSvgEl("stop", { offset: "84%", "stop-color": "#60a5fa", "stop-opacity": baseOp }));
+            grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#ffffff", "stop-opacity": "0" }));
+          } else if (finish === "matte") {
+            const softOp = (glossIntensity * 0.18).toFixed(3);
+            grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": softOp }));
+            grad.appendChild(createSvgEl("stop", { offset: "50%", "stop-color": "#ffffff", "stop-opacity": (glossIntensity * 0.05).toFixed(3) }));
+            grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#141414", "stop-opacity": (glossIntensity * 0.09).toFixed(3) }));
+          } else {
+            const bandPeak = (0.04 + glossIntensity * 0.54).toFixed(3);
+            const bandMid = (0.02 + glossIntensity * 0.24).toFixed(3);
+            const secondaryPeak = (glossIntensity * 0.22).toFixed(3);
+            const rimGlow = (glossIntensity * 0.16).toFixed(3);
+            grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": rimGlow }));
+            grad.appendChild(createSvgEl("stop", { offset: "24%", "stop-color": "#ffffff", "stop-opacity": secondaryPeak }));
+            grad.appendChild(createSvgEl("stop", { offset: "34%", "stop-color": "#ffffff", "stop-opacity": "0" }));
+            grad.appendChild(createSvgEl("stop", { offset: "45%", "stop-color": "#ffffff", "stop-opacity": bandMid }));
+            grad.appendChild(createSvgEl("stop", { offset: "50%", "stop-color": "#ffffff", "stop-opacity": bandPeak }));
+            grad.appendChild(createSvgEl("stop", { offset: "56%", "stop-color": "#ffffff", "stop-opacity": bandMid }));
+            grad.appendChild(createSvgEl("stop", { offset: "68%", "stop-color": "#ffffff", "stop-opacity": "0" }));
+            grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#111111", "stop-opacity": (glossIntensity * 0.07).toFixed(3) }));
+          }
+          return grad;
         }
 
         function renderMockupSvg(svg, basePaths, symTransforms, glyphScale) {
           const mk = state.mockup;
+          const layers = Array.isArray(mk.layers) ? mk.layers : [];
           const offsetShift = state.strokeOffset * 2;
           const outerW = state.outerStroke > 0 ? Math.max(0, state.outerStroke + offsetShift) : 0;
-          const isBadge = mk.shape !== "diecut";
-          const emblemScale = isBadge
-            ? glyphScale * Math.max(0.52, Math.min(0.8, 0.84 - mk.borderWidth * 0.0022))
-            : glyphScale * (mk.borderOn ? 0.92 : 1.0);
-
-          // 1. Compute 8-way Peel Fold Geometry (nx*x + ny*y = foldD)
-          const peelDir = getPeelDirection(mk.peelDir);
-          const { nx, ny } = peelDir;
-          const peelFrac = Math.max(0, Math.min(1, mk.peel / 100));
-          let projBounds;
-          if (isBadge) {
-            projBounds = getBadgeProjBounds(mk.shape, nx, ny);
-          } else {
-            const totalExtra = (mk.outlineOn ? mk.outlineWidth * 2 : 0) + (mk.borderOn ? mk.borderWidth * 2 : 0);
-            const padWorld = (outerW + totalExtra) * emblemScale;
-            projBounds = computeDiecutProjBounds(basePaths, symTransforms, emblemScale, padWorld, nx, ny);
-          }
-
-          const foldD = projBounds.minProj + peelFrac * 0.62 * (projBounds.maxProj - projBounds.minProj);
-          const hasPeel = peelFrac > 0.005;
-
-          const px = nx * foldD;
-          const py = ny * foldD;
-          const tx = -ny;
-          const ty = nx;
-          const farSpan = 3200;
-          const p1x = px - tx * farSpan;
-          const p1y = py - ty * farSpan;
-          const p2x = px + tx * farSpan;
-          const p2y = py + ty * farSpan;
-
-          // Householder reflection matrix across nx*x + ny*y = foldD
-          const refA = 1 - 2 * nx * nx;
-          const refB = -2 * nx * ny;
-          const refC = -2 * nx * ny;
-          const refD = 1 - 2 * ny * ny;
-          const refE = 2 * nx * foldD;
-          const refF = 2 * ny * foldD;
-          const reflectTransform = `matrix(${refA.toFixed(5)} ${refB.toFixed(5)} ${refC.toFixed(5)} ${refD.toFixed(5)} ${refE.toFixed(2)} ${refF.toFixed(2)})`;
 
           const defs = createSvgEl("defs");
 
@@ -3687,262 +4256,440 @@
             defs.appendChild(bgBlurFilter);
           }
 
-          // Peel Half-Plane Clips
-          if (hasPeel) {
-            const keepClip = createSvgEl("clipPath", { id: "peel-keep-clip" });
-            keepClip.appendChild(
-              createSvgEl("polygon", {
-                points: [
-                  `${p1x.toFixed(1)},${p1y.toFixed(1)}`,
-                  `${p2x.toFixed(1)},${p2y.toFixed(1)}`,
-                  `${(p2x + nx * farSpan).toFixed(1)},${(p2y + ny * farSpan).toFixed(1)}`,
-                  `${(p1x + nx * farSpan).toFixed(1)},${(p1y + ny * farSpan).toFixed(1)}`
-                ].join(" ")
-              })
-            );
-            defs.appendChild(keepClip);
-
-            const cutClip = createSvgEl("clipPath", { id: "peel-cut-clip" });
-            cutClip.appendChild(
-              createSvgEl("polygon", {
-                points: [
-                  `${p1x.toFixed(1)},${p1y.toFixed(1)}`,
-                  `${p2x.toFixed(1)},${p2y.toFixed(1)}`,
-                  `${(p2x - nx * farSpan).toFixed(1)},${(p2y - ny * farSpan).toFixed(1)}`,
-                  `${(p1x - nx * farSpan).toFixed(1)},${(p1y - ny * farSpan).toFixed(1)}`
-                ].join(" ")
-              })
-            );
-            defs.appendChild(cutClip);
-          }
-
-          // Sticker Silhouette Mask (direct vector nodes so SVGImageElement rasterization works everywhere)
-          const shapeMask = createSvgEl("mask", {
-            id: "sticker-shape-mask",
-            maskUnits: "userSpaceOnUse",
-            x: -200,
-            y: -200,
-            width: 1480,
-            height: 1480
+          const mockupScene = createSvgEl("g", {
+            id: "mockup-scene",
+            "clip-path": "url(#artboard-clip)"
           });
-          shapeMask.appendChild(
-            createSvgEl("rect", { x: -200, y: -200, width: 1480, height: 1480, fill: "#000000" })
-          );
-          if (isBadge) {
-            shapeMask.appendChild(createMockupCardShape({ fill: "#ffffff" }));
-          } else {
+
+          // Render each visible layer bottom-to-top
+          for (let li = 0; li < layers.length; li++) {
+            const layer = layers[li];
+            if (!layer.visible) continue;
+
+            const sid = layer.id.replace(/[^a-zA-Z0-9_-]/g, "") || `l${li}`;
+            const isBadge = layer.shape !== "diecut";
+            const isImageLayer = layer.sourceType === "image";
+            const lScale = (layer.scale ?? 100) / 100;
+            const layerTransform = getLayerTransformString(layer);
+            const [worldCx, worldCy] = transformLayerPoint(540, 540, layer);
+
+            const emblemScale = isBadge
+              ? glyphScale * Math.max(0.52, Math.min(0.8, 0.84 - layer.borderWidth * 0.0022))
+              : glyphScale * (layer.borderOn ? 0.92 : 1.0);
+
+            // 1. Compute 8-way Peel Fold Geometry in World Space
+            const peelDir = getPeelDirection(layer.peelDir);
+            const { nx, ny } = peelDir;
+            const peelFrac = Math.max(0, Math.min(1, layer.peel / 100));
+            let projBounds;
+            if (isBadge) {
+              projBounds = getBadgeProjBounds(layer.shape, nx, ny, layer);
+            } else if (isImageLayer) {
+              projBounds = computeImageDiecutProjBounds(layer, nx, ny);
+            } else {
+              const totalExtra = (layer.outlineOn ? layer.outlineWidth * 2 : 0) + (layer.borderOn ? layer.borderWidth * 2 : 0);
+              const padWorld = (outerW + totalExtra) * emblemScale;
+              projBounds = computeDiecutProjBounds(basePaths, symTransforms, emblemScale, padWorld, nx, ny, layer);
+            }
+
+            const foldD = projBounds.minProj + peelFrac * 0.62 * (projBounds.maxProj - projBounds.minProj);
+            const hasPeel = peelFrac > 0.005;
+
+            const px = nx * foldD;
+            const py = ny * foldD;
+            const tx = -ny;
+            const ty = nx;
+            const farSpan = 3600;
+            const p1x = px - tx * farSpan;
+            const p1y = py - ty * farSpan;
+            const p2x = px + tx * farSpan;
+            const p2y = py + ty * farSpan;
+
+            // Householder reflection matrix across nx*x + ny*y = foldD
+            const refA = 1 - 2 * nx * nx;
+            const refB = -2 * nx * ny;
+            const refC = -2 * nx * ny;
+            const refD = 1 - 2 * ny * ny;
+            const refE = 2 * nx * foldD;
+            const refF = 2 * ny * foldD;
+            const reflectTransform = `matrix(${refA.toFixed(5)} ${refB.toFixed(5)} ${refC.toFixed(5)} ${refD.toFixed(5)} ${refE.toFixed(2)} ${refF.toFixed(2)})`;
+
+            // Per-layer Peel Clips
+            if (hasPeel) {
+              const keepClip = createSvgEl("clipPath", { id: `peel-keep-clip-${sid}` });
+              keepClip.appendChild(
+                createSvgEl("polygon", {
+                  points: [
+                    `${p1x.toFixed(1)},${p1y.toFixed(1)}`,
+                    `${p2x.toFixed(1)},${p2y.toFixed(1)}`,
+                    `${(p2x + nx * farSpan).toFixed(1)},${(p2y + ny * farSpan).toFixed(1)}`,
+                    `${(p1x + nx * farSpan).toFixed(1)},${(p1y + ny * farSpan).toFixed(1)}`
+                  ].join(" ")
+                })
+              );
+              defs.appendChild(keepClip);
+
+              const cutClip = createSvgEl("clipPath", { id: `peel-cut-clip-${sid}` });
+              cutClip.appendChild(
+                createSvgEl("polygon", {
+                  points: [
+                    `${p1x.toFixed(1)},${p1y.toFixed(1)}`,
+                    `${p2x.toFixed(1)},${p2y.toFixed(1)}`,
+                    `${(p2x - nx * farSpan).toFixed(1)},${(p2y - ny * farSpan).toFixed(1)}`,
+                    `${(p1x - nx * farSpan).toFixed(1)},${(p1y - ny * farSpan).toFixed(1)}`
+                  ].join(" ")
+                })
+              );
+              defs.appendChild(cutClip);
+            }
+
+            // Per-layer Image Cut / Contour Filters
+            if (isImageLayer) {
+              if (isBadge) {
+                const pad = layer.borderOn ? Math.min(180, layer.borderWidth) : 0;
+                const badgeClip = createSvgEl("clipPath", { id: `badge-clip-${sid}` });
+                badgeClip.appendChild(createMockupCardShape(layer, {}, pad));
+                defs.appendChild(badgeClip);
+              }
+              if (layer.imageDataUrl) {
+                if (layer.outlineOn) {
+                  defs.appendChild(
+                    buildImageContourFilter(`img-outline-filter-${sid}`, layer.outlineColor, 1, layer.outlineWidth)
+                  );
+                }
+                if (!isBadge) {
+                  const borderExpand = (layer.outlineOn ? layer.outlineWidth : 0) + (layer.borderOn ? layer.borderWidth : 0);
+                  if (layer.borderOn) {
+                    defs.appendChild(
+                      buildImageContourFilter(`img-rim-filter-${sid}`, "#141414", 0.16, borderExpand + 2.5)
+                    );
+                    defs.appendChild(
+                      buildImageContourFilter(`img-border-filter-${sid}`, layer.borderColor, 1, borderExpand)
+                    );
+                  }
+                  defs.appendChild(
+                    buildImageContourFilter(`img-sil-filter-${sid}`, "#ffffff", 1, borderExpand)
+                  );
+                }
+              }
+            }
+
+            // Per-layer Sticker Silhouette Mask (world coordinates)
+            const shapeMask = createSvgEl("mask", {
+              id: `sticker-shape-mask-${sid}`,
+              maskUnits: "userSpaceOnUse",
+              x: -600,
+              y: -600,
+              width: 2280,
+              height: 2280
+            });
             shapeMask.appendChild(
-              createMockupEmblemGroup(basePaths, symTransforms, emblemScale, {
-                silhouetteOnly: true,
-                fill: "#ffffff",
-                stroke: "#ffffff"
-              })
+              createSvgEl("rect", { x: -600, y: -600, width: 2280, height: 2280, fill: "#000000" })
             );
-          }
-          defs.appendChild(shapeMask);
+            const maskInner = createSvgEl("g", { transform: layerTransform });
+            if (isBadge) {
+              maskInner.appendChild(createMockupCardShape(layer, { fill: "#ffffff" }));
+            } else if (isImageLayer) {
+              maskInner.appendChild(createMockupImageNode(layer, sid, "silhouette"));
+            } else {
+              maskInner.appendChild(
+                createMockupEmblemGroup(basePaths, symTransforms, emblemScale, layer, {
+                  silhouetteOnly: true,
+                  fill: "#ffffff",
+                  stroke: "#ffffff"
+                })
+              );
+            }
+            shapeMask.appendChild(maskInner);
+            defs.appendChild(shapeMask);
 
-          // Custom Drop Shadow Filter (Opacity, Spread/Size, Distance, Blur, Angle, Color)
-          const sAngleRad = ((mk.shadowAngle ?? 65) * Math.PI) / 180;
-          const sDist = Math.max(0, mk.shadowDistance ?? 22);
-          const sDx = Math.cos(sAngleRad) * sDist;
-          const sDy = Math.sin(sAngleRad) * sDist;
-          const sBlurStd = Math.max(0, (mk.shadowBlur ?? 24) * 0.6);
-          const sSpread = mk.shadowSpread ?? 2;
-          const sOpacity = Math.max(0, Math.min(1, (mk.shadowOpacity ?? 32) / 100));
-          const sColor = mk.shadowColor || "#111111";
+            // Per-layer Custom Drop Shadow Filter
+            const sAngleRad = ((layer.shadowAngle ?? 65) * Math.PI) / 180;
+            const sDist = Math.max(0, layer.shadowDistance ?? 22);
+            const sDx = Math.cos(sAngleRad) * sDist;
+            const sDy = Math.sin(sAngleRad) * sDist;
+            const sBlurStd = Math.max(0, (layer.shadowBlur ?? 24) * 0.6);
+            const sSpread = layer.shadowSpread ?? 2;
+            const sOpacity = Math.max(0, Math.min(1, (layer.shadowOpacity ?? 32) / 100));
+            const sColor = layer.shadowColor || "#111111";
 
-          const dropFilter = createSvgEl("filter", {
-            id: "sticker-drop-filter",
-            filterUnits: "userSpaceOnUse",
-            x: -400,
-            y: -400,
-            width: 1880,
-            height: 1880
-          });
-          let blurInput = "SourceAlpha";
-          if (Math.abs(sSpread) > 0.1) {
+            const dropFilter = createSvgEl("filter", {
+              id: `sticker-drop-filter-${sid}`,
+              filterUnits: "userSpaceOnUse",
+              x: -600,
+              y: -600,
+              width: 2280,
+              height: 2280
+            });
+            let blurInput = "SourceAlpha";
+            if (Math.abs(sSpread) > 0.1) {
+              dropFilter.appendChild(
+                createSvgEl("feMorphology", {
+                  in: "SourceAlpha",
+                  operator: sSpread > 0 ? "dilate" : "erode",
+                  radius: Math.abs(sSpread).toFixed(1),
+                  result: "sizedAlpha"
+                })
+              );
+              blurInput = "sizedAlpha";
+            }
             dropFilter.appendChild(
-              createSvgEl("feMorphology", {
-                in: "SourceAlpha",
-                operator: sSpread > 0 ? "dilate" : "erode",
-                radius: Math.abs(sSpread).toFixed(1),
-                result: "sizedAlpha"
+              createSvgEl("feGaussianBlur", {
+                in: blurInput,
+                stdDeviation: sBlurStd.toFixed(2),
+                result: "blurredAlpha"
               })
             );
-            blurInput = "sizedAlpha";
-          }
-          dropFilter.appendChild(
-            createSvgEl("feGaussianBlur", {
-              in: blurInput,
-              stdDeviation: sBlurStd.toFixed(2),
-              result: "blurredAlpha"
-            })
-          );
-          dropFilter.appendChild(
-            createSvgEl("feOffset", {
-              in: "blurredAlpha",
-              dx: sDx.toFixed(2),
-              dy: sDy.toFixed(2),
-              result: "offsetBlur"
-            })
-          );
-          dropFilter.appendChild(
-            createSvgEl("feFlood", {
-              "flood-color": sColor,
-              "flood-opacity": sOpacity.toFixed(3),
-              result: "shadowFlood"
-            })
-          );
-          dropFilter.appendChild(
-            createSvgEl("feComposite", {
-              in: "shadowFlood",
-              in2: "offsetBlur",
-              operator: "in",
-              result: "coloredShadow"
-            })
-          );
-          const merge = createSvgEl("feMerge");
-          merge.appendChild(createSvgEl("feMergeNode", { in: "coloredShadow" }));
-          merge.appendChild(createSvgEl("feMergeNode", { in: "SourceGraphic" }));
-          dropFilter.appendChild(merge);
-          defs.appendChild(dropFilter);
+            dropFilter.appendChild(
+              createSvgEl("feOffset", {
+                in: "blurredAlpha",
+                dx: sDx.toFixed(2),
+                dy: sDy.toFixed(2),
+                result: "offsetBlur"
+              })
+            );
+            dropFilter.appendChild(
+              createSvgEl("feFlood", {
+                "flood-color": sColor,
+                "flood-opacity": sOpacity.toFixed(3),
+                result: "shadowFlood"
+              })
+            );
+            dropFilter.appendChild(
+              createSvgEl("feComposite", {
+                in: "shadowFlood",
+                in2: "offsetBlur",
+                operator: "in",
+                result: "coloredShadow"
+              })
+            );
+            const merge = createSvgEl("feMerge");
+            merge.appendChild(createSvgEl("feMergeNode", { in: "coloredShadow" }));
+            merge.appendChild(createSvgEl("feMergeNode", { in: "SourceGraphic" }));
+            dropFilter.appendChild(merge);
+            defs.appendChild(dropFilter);
 
-          // Flap Lifted Shadow Filter (follows chosen light angle + stronger contact depth)
-          const flapLiftDist = 8 + peelFrac * 18;
-          const flapFilter = createSvgEl("filter", {
-            id: "flap-shadow-filter",
-            filterUnits: "userSpaceOnUse",
-            x: -400,
-            y: -400,
-            width: 1880,
-            height: 1880
-          });
-          flapFilter.appendChild(
-            createSvgEl("feDropShadow", {
-              dx: (Math.cos(sAngleRad) * flapLiftDist).toFixed(1),
-              dy: (Math.sin(sAngleRad) * flapLiftDist).toFixed(1),
-              stdDeviation: (8 + peelFrac * 12).toFixed(1),
-              "flood-color": sColor,
-              "flood-opacity": Math.min(0.45, Math.max(0.16, sOpacity * 1.05)).toFixed(3)
-            })
-          );
-          defs.appendChild(flapFilter);
+            // Per-layer Flap Lifted Shadow Filter
+            const flapLiftDist = 8 + peelFrac * 18;
+            const flapFilter = createSvgEl("filter", {
+              id: `flap-shadow-filter-${sid}`,
+              filterUnits: "userSpaceOnUse",
+              x: -600,
+              y: -600,
+              width: 2280,
+              height: 2280
+            });
+            flapFilter.appendChild(
+              createSvgEl("feDropShadow", {
+                dx: (Math.cos(sAngleRad) * flapLiftDist).toFixed(1),
+                dy: (Math.sin(sAngleRad) * flapLiftDist).toFixed(1),
+                stdDeviation: (8 + peelFrac * 12).toFixed(1),
+                "flood-color": sColor,
+                "flood-opacity": Math.min(0.45, Math.max(0.16, sOpacity * 1.05)).toFixed(3)
+              })
+            );
+            defs.appendChild(flapFilter);
 
-          const castBlurFilter = createSvgEl("filter", {
-            id: "flap-cast-blur",
-            filterUnits: "userSpaceOnUse",
-            x: -300,
-            y: -300,
-            width: 1680,
-            height: 1680
-          });
-          castBlurFilter.appendChild(
-            createSvgEl("feGaussianBlur", { stdDeviation: (10 + peelFrac * 14).toFixed(1) })
-          );
-          defs.appendChild(castBlurFilter);
+            const castBlurFilter = createSvgEl("filter", {
+              id: `flap-cast-blur-${sid}`,
+              filterUnits: "userSpaceOnUse",
+              x: -500,
+              y: -500,
+              width: 2080,
+              height: 2080
+            });
+            castBlurFilter.appendChild(
+              createSvgEl("feGaussianBlur", { stdDeviation: (10 + peelFrac * 14).toFixed(1) })
+            );
+            defs.appendChild(castBlurFilter);
 
-          // Folded Underside Realistic Cylinder Shading (in pre-reflection flapCut coords: fold line -> lifted corner along -nx, -ny)
-          const cx0 = foldD * nx + 540 * (1 - nx * nx) - 540 * nx * ny;
-          const cy0 = foldD * ny - 540 * nx * ny + 540 * (1 - ny * ny);
-          const flapSpan = Math.max(150, (foldD - projBounds.minProj) * 0.96);
-          const flapGrad = createSvgEl("linearGradient", {
-            id: "peel-flap-grad",
-            gradientUnits: "userSpaceOnUse",
-            x1: cx0.toFixed(1),
-            y1: cy0.toFixed(1),
-            x2: (cx0 - nx * flapSpan).toFixed(1),
-            y2: (cy0 - ny * flapSpan).toFixed(1)
-          });
-          flapGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#8c8980" }));
-          flapGrad.appendChild(createSvgEl("stop", { offset: "6%", "stop-color": "#cfcdc5" }));
-          flapGrad.appendChild(createSvgEl("stop", { offset: "22%", "stop-color": "#ffffff" }));
-          flapGrad.appendChild(createSvgEl("stop", { offset: "54%", "stop-color": "#f2f1ec" }));
-          flapGrad.appendChild(createSvgEl("stop", { offset: "86%", "stop-color": "#e0ded5" }));
-          flapGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#c9c7be" }));
-          defs.appendChild(flapGrad);
-
-          // Fold Crease Ambient Occlusion Gradient on the flat sticker right alongside the fold crease
-          if (hasPeel) {
-            const aoSpan = Math.max(24, Math.min(64, 22 + peelFrac * 44));
-            const creaseAoGrad = createSvgEl("linearGradient", {
-              id: "peel-crease-ao",
+            // Folded Underside Cylinder Gradient (pre-reflection flapCut coordinates)
+            const wDot = worldCx * nx + worldCy * ny;
+            const cx0 = worldCx + (foldD - wDot) * nx;
+            const cy0 = worldCy + (foldD - wDot) * ny;
+            const flapSpan = Math.max(120, (foldD - projBounds.minProj) * 0.96);
+            const flapGrad = createSvgEl("linearGradient", {
+              id: `peel-flap-grad-${sid}`,
               gradientUnits: "userSpaceOnUse",
               x1: cx0.toFixed(1),
               y1: cy0.toFixed(1),
-              x2: (cx0 + nx * aoSpan).toFixed(1),
-              y2: (cy0 + ny * aoSpan).toFixed(1)
+              x2: (cx0 - nx * flapSpan).toFixed(1),
+              y2: (cy0 - ny * flapSpan).toFixed(1)
             });
-            creaseAoGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": sColor, "stop-opacity": "0.24" }));
-            creaseAoGrad.appendChild(createSvgEl("stop", { offset: "35%", "stop-color": sColor, "stop-opacity": "0.08" }));
-            creaseAoGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": sColor, "stop-opacity": "0" }));
-            defs.appendChild(creaseAoGrad);
-          }
+            flapGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#8c8980" }));
+            flapGrad.appendChild(createSvgEl("stop", { offset: "6%", "stop-color": "#cfcdc5" }));
+            flapGrad.appendChild(createSvgEl("stop", { offset: "22%", "stop-color": "#ffffff" }));
+            flapGrad.appendChild(createSvgEl("stop", { offset: "54%", "stop-color": "#f2f1ec" }));
+            flapGrad.appendChild(createSvgEl("stop", { offset: "86%", "stop-color": "#e0ded5" }));
+            flapGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#c9c7be" }));
+            defs.appendChild(flapGrad);
 
-          // Gloss / Holographic / Matte Specular Overlay Gradient (subtle pointer shift)
-          const shiftX = (mk.pointerX || 0) * 180;
-          const shiftY = (mk.pointerY || 0) * 140;
-          const glossIntensity = Math.max(0, Math.min(1, mk.gloss / 100));
+            if (hasPeel) {
+              const aoSpan = Math.max(24, Math.min(64, 22 + peelFrac * 44));
+              const creaseAoGrad = createSvgEl("linearGradient", {
+                id: `peel-crease-ao-${sid}`,
+                gradientUnits: "userSpaceOnUse",
+                x1: cx0.toFixed(1),
+                y1: cy0.toFixed(1),
+                x2: (cx0 + nx * aoSpan).toFixed(1),
+                y2: (cy0 + ny * aoSpan).toFixed(1)
+              });
+              creaseAoGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": sColor, "stop-opacity": "0.24" }));
+              creaseAoGrad.appendChild(createSvgEl("stop", { offset: "35%", "stop-color": sColor, "stop-opacity": "0.08" }));
+              creaseAoGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": sColor, "stop-opacity": "0" }));
+              defs.appendChild(creaseAoGrad);
+            }
 
-          if (mk.finish === "holo") {
-            const holoGrad = createSvgEl("linearGradient", {
-              id: "sticker-finish-grad",
-              gradientUnits: "userSpaceOnUse",
-              x1: (120 + shiftX).toFixed(1),
-              y1: (80 + shiftY).toFixed(1),
-              x2: (960 + shiftX).toFixed(1),
-              y2: (980 + shiftY).toFixed(1)
+            // Finish Gradient
+            const glossIntensity = Math.max(0, Math.min(1, layer.gloss / 100));
+            defs.appendChild(
+              buildFinishGradient(
+                `sticker-finish-grad-${sid}`,
+                layer.finish,
+                layer.gloss,
+                mk.pointerX,
+                mk.pointerY,
+                worldCx,
+                worldCy,
+                lScale
+              )
+            );
+
+            // Build Layer Group
+            const layerGroup = createSvgEl("g", {
+              id: `mockup-layer-${sid}`,
+              "data-layer-id": layer.id,
+              opacity: layer.opacity < 100 ? (layer.opacity / 100).toFixed(3) : null
             });
-            const baseOp = (0.12 + glossIntensity * 0.42).toFixed(3);
-            const peakOp = (0.2 + glossIntensity * 0.55).toFixed(3);
-            holoGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": "0" }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "24%", "stop-color": "#00e5ff", "stop-opacity": baseOp }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "40%", "stop-color": "#d8ff1f", "stop-opacity": peakOp }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "54%", "stop-color": "#ffffff", "stop-opacity": (0.25 + glossIntensity * 0.48).toFixed(3) }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "68%", "stop-color": "#ff4fd8", "stop-opacity": peakOp }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "84%", "stop-color": "#60a5fa", "stop-opacity": baseOp }));
-            holoGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#ffffff", "stop-opacity": "0" }));
-            defs.appendChild(holoGrad);
-          } else if (mk.finish === "matte") {
-            const matteGrad = createSvgEl("linearGradient", {
-              id: "sticker-finish-grad",
-              gradientUnits: "userSpaceOnUse",
-              x1: (100 + shiftX).toFixed(1),
-              y1: (120 + shiftY).toFixed(1),
-              x2: (980 + shiftX).toFixed(1),
-              y2: (960 + shiftY).toFixed(1)
+
+            const shadowWrap = createSvgEl("g", {
+              id: `mockup-shadow-wrap-${sid}`,
+              filter: layer.dropShadow && sOpacity > 0.005 ? `url(#sticker-drop-filter-${sid})` : null
             });
-            const softOp = (glossIntensity * 0.18).toFixed(3);
-            matteGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": softOp }));
-            matteGrad.appendChild(createSvgEl("stop", { offset: "50%", "stop-color": "#ffffff", "stop-opacity": (glossIntensity * 0.05).toFixed(3) }));
-            matteGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#141414", "stop-opacity": (glossIntensity * 0.09).toFixed(3) }));
-            defs.appendChild(matteGrad);
-          } else {
-            const glossGrad = createSvgEl("linearGradient", {
-              id: "sticker-finish-grad",
-              gradientUnits: "userSpaceOnUse",
-              x1: (120 + shiftX).toFixed(1),
-              y1: (60 + shiftY).toFixed(1),
-              x2: (960 + shiftX).toFixed(1),
-              y2: (920 + shiftY).toFixed(1)
+
+            const unpeeledGroup = createSvgEl("g", {
+              id: `mockup-unpeeled-${sid}`,
+              "clip-path": hasPeel ? `url(#peel-keep-clip-${sid})` : null
             });
-            const bandPeak = (0.04 + glossIntensity * 0.54).toFixed(3);
-            const bandMid = (0.02 + glossIntensity * 0.24).toFixed(3);
-            const secondaryPeak = (glossIntensity * 0.22).toFixed(3);
-            const rimGlow = (glossIntensity * 0.16).toFixed(3);
-            glossGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": "#ffffff", "stop-opacity": rimGlow }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "24%", "stop-color": "#ffffff", "stop-opacity": secondaryPeak }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "34%", "stop-color": "#ffffff", "stop-opacity": "0" }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "45%", "stop-color": "#ffffff", "stop-opacity": bandMid }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "50%", "stop-color": "#ffffff", "stop-opacity": bandPeak }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "56%", "stop-color": "#ffffff", "stop-opacity": bandMid }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "68%", "stop-color": "#ffffff", "stop-opacity": "0" }));
-            glossGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": "#111111", "stop-opacity": (glossIntensity * 0.07).toFixed(3) }));
-            defs.appendChild(glossGrad);
+
+            const artTransformWrap = createSvgEl("g", { transform: layerTransform });
+            if (isBadge) {
+              artTransformWrap.appendChild(
+                createMockupCardShape(layer, {
+                  fill: layer.borderColor,
+                  stroke: layer.borderOn ? "rgba(20, 20, 20, 0.15)" : "rgba(20, 20, 20, 0.08)",
+                  "stroke-width": layer.borderOn ? 4 : 2
+                })
+              );
+            }
+            if (isImageLayer) {
+              artTransformWrap.appendChild(createMockupImageNode(layer, sid, "full"));
+            } else {
+              artTransformWrap.appendChild(createMockupEmblemGroup(basePaths, symTransforms, emblemScale, layer));
+            }
+            unpeeledGroup.appendChild(artTransformWrap);
+
+            // Specular Finish Overlay masked to exact sticker silhouette
+            if (glossIntensity > 0.01) {
+              const finishWrap = createSvgEl("g", {
+                id: `mockup-finish-overlay-${sid}`,
+                mask: `url(#sticker-shape-mask-${sid})`,
+                "pointer-events": "none"
+              });
+              finishWrap.appendChild(
+                createSvgEl("rect", {
+                  x: -400,
+                  y: -400,
+                  width: 1880,
+                  height: 1880,
+                  fill: `url(#sticker-finish-grad-${sid})`
+                })
+              );
+              unpeeledGroup.appendChild(finishWrap);
+            }
+
+            // Soft Cast Shadow & Fold Crease Ambient Occlusion onto Flat Sticker Surface
+            if (hasPeel) {
+              const castShiftX = Math.cos(sAngleRad) * (10 + peelFrac * 10) + nx * 10;
+              const castShiftY = Math.sin(sAngleRad) * (10 + peelFrac * 10) + ny * 10;
+              const castShadowMasked = createSvgEl("g", {
+                mask: `url(#sticker-shape-mask-${sid})`,
+                "pointer-events": "none"
+              });
+              const castShadowBlur = createSvgEl("g", {
+                filter: `url(#flap-cast-blur-${sid})`,
+                opacity: (0.14 + Math.min(0.24, sOpacity * 0.65)).toFixed(3),
+                transform: `translate(${castShiftX.toFixed(1)}, ${castShiftY.toFixed(1)})`
+              });
+              const castReflected = createSvgEl("g", { transform: reflectTransform });
+              const castCut = createSvgEl("g", { "clip-path": `url(#peel-cut-clip-${sid})` });
+              castCut.appendChild(
+                createSvgEl("rect", {
+                  x: -400,
+                  y: -400,
+                  width: 1880,
+                  height: 1880,
+                  fill: sColor,
+                  mask: `url(#sticker-shape-mask-${sid})`
+                })
+              );
+              castReflected.appendChild(castCut);
+              castShadowBlur.appendChild(castReflected);
+              castShadowMasked.appendChild(castShadowBlur);
+
+              castShadowMasked.appendChild(
+                createSvgEl("rect", {
+                  x: -400,
+                  y: -400,
+                  width: 1880,
+                  height: 1880,
+                  fill: `url(#peel-crease-ao-${sid})`
+                })
+              );
+              unpeeledGroup.appendChild(castShadowMasked);
+            }
+
+            shadowWrap.appendChild(unpeeledGroup);
+
+            // Folded-Over Underside Corner/Edge Flap
+            if (hasPeel) {
+              const flapWrap = createSvgEl("g", {
+                id: `mockup-peel-flap-${sid}`,
+                filter: layer.dropShadow ? `url(#flap-shadow-filter-${sid})` : null
+              });
+              const flapReflected = createSvgEl("g", { transform: reflectTransform });
+              const flapCut = createSvgEl("g", { "clip-path": `url(#peel-cut-clip-${sid})` });
+              flapCut.appendChild(
+                createSvgEl("rect", {
+                  x: -400,
+                  y: -400,
+                  width: 1880,
+                  height: 1880,
+                  fill: `url(#peel-flap-grad-${sid})`,
+                  mask: `url(#sticker-shape-mask-${sid})`
+                })
+              );
+              // Subtle translucent artwork show-through on lifted vinyl underside
+              const showWrap = createSvgEl("g", { transform: layerTransform, opacity: "0.055" });
+              if (isImageLayer) {
+                showWrap.appendChild(createMockupImageNode(layer, sid, "showthrough"));
+              } else {
+                showWrap.appendChild(createMockupEmblemGroup(basePaths, symTransforms, emblemScale, layer));
+              }
+              flapCut.appendChild(showWrap);
+
+              flapReflected.appendChild(flapCut);
+              flapWrap.appendChild(flapReflected);
+              shadowWrap.appendChild(flapWrap);
+            }
+
+            layerGroup.appendChild(shadowWrap);
+            mockupScene.appendChild(layerGroup);
           }
 
           svg.appendChild(defs);
 
-          // 2. Surface Backdrop (Studio Softbox | Uploaded Photo | Canvas Color | Transparent Checker)
+          // 2. Surface Backdrop
           if (mk.surface === "studio") {
             svg.appendChild(
               createSvgEl("rect", {
@@ -3971,17 +4718,19 @@
             );
             if (mk.bgImageDataUrl) {
               const blurBleed = mk.bgImageFit === "cover" && mk.bgImageBlur > 0 ? mk.bgImageBlur * 2.2 : 0;
-              const imgEl = createSvgEl("image", {
-                id: "artboard-bg-image",
-                x: (-blurBleed).toFixed(1),
-                y: (-blurBleed).toFixed(1),
-                width: (ARTBOARD_SIZE + blurBleed * 2).toFixed(1),
-                height: (ARTBOARD_SIZE + blurBleed * 2).toFixed(1),
-                href: mk.bgImageDataUrl,
-                preserveAspectRatio: mk.bgImageFit === "contain" ? "xMidYMid meet" : "xMidYMid slice",
-                filter: mk.bgImageBlur > 0 ? "url(#bg-image-blur-filter)" : null
-              });
-              bgGroup.appendChild(imgEl);
+              bgGroup.appendChild(
+                createSvgEl("image", {
+                  id: "artboard-bg-image",
+                  x: (-blurBleed).toFixed(1),
+                  y: (-blurBleed).toFixed(1),
+                  width: (ARTBOARD_SIZE + blurBleed * 2).toFixed(1),
+                  height: (ARTBOARD_SIZE + blurBleed * 2).toFixed(1),
+                  href: mk.bgImageDataUrl,
+                  "xlink:href": mk.bgImageDataUrl,
+                  preserveAspectRatio: mk.bgImageFit === "contain" ? "xMidYMid meet" : "xMidYMid slice",
+                  filter: mk.bgImageBlur > 0 ? "url(#bg-image-blur-filter)" : null
+                })
+              );
               if (mk.bgImageDim > 0) {
                 bgGroup.appendChild(
                   createSvgEl("rect", {
@@ -4010,148 +4759,6 @@
             );
           }
 
-          // 3. Main Sticker Scene
-          const mockupScene = createSvgEl("g", {
-            id: "mockup-scene",
-            "clip-path": "url(#artboard-clip)"
-          });
-
-          const shadowWrap = createSvgEl("g", {
-            id: "mockup-shadow-wrap",
-            filter: mk.dropShadow && sOpacity > 0.005 ? "url(#sticker-drop-filter)" : null
-          });
-
-          const unpeeledGroup = createSvgEl("g", {
-            id: "mockup-unpeeled",
-            "clip-path": hasPeel ? "url(#peel-keep-clip)" : null
-          });
-
-          // Badge card fill if Rounded/Square/Circle
-          if (isBadge) {
-            unpeeledGroup.appendChild(
-              createMockupCardShape({
-                fill: mk.borderColor,
-                stroke: mk.borderOn ? "rgba(20, 20, 20, 0.15)" : "rgba(20, 20, 20, 0.08)",
-                "stroke-width": mk.borderOn ? 4 : 2
-              })
-            );
-          }
-
-          // Emblem + Backing + Keyline inside unpeeled sticker
-          unpeeledGroup.appendChild(createMockupEmblemGroup(basePaths, symTransforms, emblemScale));
-
-          // Gloss / Finish Specular Overlay masked to exact sticker silhouette
-          if (glossIntensity > 0.01) {
-            const finishWrap = createSvgEl("g", {
-              id: "mockup-finish-overlay",
-              mask: "url(#sticker-shape-mask)",
-              "pointer-events": "none"
-            });
-            finishWrap.appendChild(
-              createSvgEl("rect", {
-                x: 0,
-                y: 0,
-                width: ARTBOARD_SIZE,
-                height: ARTBOARD_SIZE,
-                fill: "url(#sticker-finish-grad)"
-              })
-            );
-            unpeeledGroup.appendChild(finishWrap);
-          }
-
-          // Soft Cast Shadow & Fold Crease Ambient Occlusion onto Flat Sticker Surface
-          if (hasPeel) {
-            const castShiftX = Math.cos(sAngleRad) * (10 + peelFrac * 10) + nx * 10;
-            const castShiftY = Math.sin(sAngleRad) * (10 + peelFrac * 10) + ny * 10;
-            const castShadowMasked = createSvgEl("g", {
-              mask: "url(#sticker-shape-mask)",
-              "pointer-events": "none"
-            });
-            const castShadowBlur = createSvgEl("g", {
-              filter: "url(#flap-cast-blur)",
-              opacity: (0.14 + Math.min(0.24, sOpacity * 0.65)).toFixed(3),
-              transform: `translate(${castShiftX.toFixed(1)}, ${castShiftY.toFixed(1)})`
-            });
-            const castReflected = createSvgEl("g", {
-              transform: reflectTransform
-            });
-            const castCut = createSvgEl("g", { "clip-path": "url(#peel-cut-clip)" });
-            if (isBadge) {
-              castCut.appendChild(createMockupCardShape({ fill: sColor }));
-            } else {
-              castCut.appendChild(
-                createMockupEmblemGroup(basePaths, symTransforms, emblemScale, {
-                  silhouetteOnly: true,
-                  fill: sColor,
-                  stroke: sColor
-                })
-              );
-            }
-            castReflected.appendChild(castCut);
-            castShadowBlur.appendChild(castReflected);
-            castShadowMasked.appendChild(castShadowBlur);
-
-            // Crease contact shadow directly hugging the fold line
-            castShadowMasked.appendChild(
-              createSvgEl("rect", {
-                x: -200,
-                y: -200,
-                width: 1480,
-                height: 1480,
-                fill: "url(#peel-crease-ao)"
-              })
-            );
-            unpeeledGroup.appendChild(castShadowMasked);
-          }
-
-          shadowWrap.appendChild(unpeeledGroup);
-
-          // 4. Folded-Over Underside Corner/Edge Flap
-          if (hasPeel) {
-            const flapWrap = createSvgEl("g", {
-              id: "mockup-peel-flap",
-              filter: mk.dropShadow ? "url(#flap-shadow-filter)" : null
-            });
-            const flapReflected = createSvgEl("g", {
-              transform: reflectTransform
-            });
-            const flapCut = createSvgEl("g", { "clip-path": "url(#peel-cut-clip)" });
-            if (isBadge) {
-              flapCut.appendChild(
-                createMockupCardShape({
-                  fill: "url(#peel-flap-grad)",
-                  stroke: "rgba(20, 20, 20, 0.16)",
-                  "stroke-width": "2"
-                })
-              );
-              const showThrough = createMockupEmblemGroup(basePaths, symTransforms, emblemScale);
-              showThrough.setAttribute("opacity", "0.055");
-              flapCut.appendChild(showThrough);
-            } else {
-              flapCut.appendChild(
-                createMockupEmblemGroup(basePaths, symTransforms, emblemScale, {
-                  silhouetteOnly: true,
-                  fill: "url(#peel-flap-grad)",
-                  stroke: "url(#peel-flap-grad)"
-                })
-              );
-              const showThrough = createMockupEmblemGroup(basePaths, symTransforms, emblemScale);
-              showThrough.setAttribute("opacity", "0.055");
-              flapCut.appendChild(showThrough);
-              const glaze = createMockupEmblemGroup(basePaths, symTransforms, emblemScale, {
-                silhouetteOnly: true,
-                fill: "url(#peel-flap-grad)",
-                stroke: "url(#peel-flap-grad)"
-              });
-              glaze.setAttribute("opacity", "0.42");
-              flapCut.appendChild(glaze);
-            }
-            flapReflected.appendChild(flapCut);
-            flapWrap.appendChild(flapReflected);
-            shadowWrap.appendChild(flapWrap);
-          }
-
-          mockupScene.appendChild(shadowWrap);
           svg.appendChild(mockupScene);
         }
 
@@ -4293,8 +4900,11 @@
           const fontSuffix = activeFont ? ` · ${activeFont.name}` : "";
           el.headerGlyphSummary.textContent = `${state.chars || "S"} · ${symNames[state.symmetry]}${fontSuffix}`;
           if (state.viewMode === "mockup") {
+            const nLayers = state.mockup.layers.length;
+            const activeL = getActiveMockupLayer();
             const shapeNames = { diecut: "Die-Cut", rounded: "Rounded", square: "Square", circle: "Circle" };
-            el.viewportSpec.textContent = `1080×1080 · ${shapeNames[state.mockup.shape] || "Die-Cut"} Mockup`;
+            const layerTag = nLayers > 1 ? ` · ${nLayers} Layers` : "";
+            el.viewportSpec.textContent = `1080×1080 · ${shapeNames[activeL.shape] || "Die-Cut"} Mockup${layerTag}`;
           } else if (state.viewMode === "pattern") {
             el.viewportSpec.textContent = `1080×1080 · ${state.gridSize}×${state.gridSize} Pattern`;
           } else {
@@ -4348,15 +4958,15 @@
               const node = clone.querySelector(bgId);
               if (node) node.remove();
             }
-          } else {
-            // Ensure embedded <image> tags carry xlink:href as well as href for Illustrator & canvas rasterization
-            clone.querySelectorAll("image").forEach((imgEl) => {
-              const href = imgEl.getAttribute("href");
-              if (href) {
-                imgEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", href);
-              }
-            });
           }
+
+          // Ensure all remaining <image> tags (bg & sticker layers) carry xlink:href as well as href for canvas/vector tools
+          clone.querySelectorAll("image").forEach((imgEl) => {
+            const href = imgEl.getAttribute("href");
+            if (href) {
+              imgEl.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", href);
+            }
+          });
 
           if (flattenUse) {
             // Flatten <use> elements iteratively (max 3 passes) so SVGImageElement rasterization works across all browsers
@@ -4936,16 +5546,133 @@
           syncColorInputs();
         }
 
+        function renderMockupLayersList() {
+          const mk = state.mockup;
+          const layers = mk.layers || [];
+          const active = getActiveMockupLayer();
+          el.mockupLayersCount.textContent = `${layers.length} layer${layers.length === 1 ? "" : "s"}`;
+
+          const listEl = el.mockupLayersList;
+          if (typeof listEl.replaceChildren === "function") {
+            listEl.replaceChildren();
+          } else {
+            listEl.innerHTML = "";
+          }
+
+          // Display top-most layer first in UI list (reversed index order)
+          for (let i = layers.length - 1; i >= 0; i--) {
+            const layer = layers[i];
+            const isSelected = layer.id === active.id;
+
+            const row = document.createElement("div");
+            row.className = "sticker-layer-row";
+            row.setAttribute("role", "listitem");
+
+            const selBtn = document.createElement("button");
+            selBtn.type = "button";
+            selBtn.className = `sticker-layer-btn${isSelected ? " is-active" : ""}${!layer.visible ? " is-hidden-layer" : ""}`;
+            selBtn.dataset.selectLayer = layer.id;
+
+            const tag = document.createElement("span");
+            tag.className = "layer-kind-tag";
+            tag.textContent = layer.sourceType === "image" ? "IMG" : "SYM";
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "layer-name-text";
+            nameSpan.textContent = layer.name || (layer.sourceType === "image" ? "Image Sticker" : "Mudman Emblem");
+
+            selBtn.appendChild(tag);
+            selBtn.appendChild(nameSpan);
+            selBtn.addEventListener("click", () => {
+              state.mockup.activeLayerId = layer.id;
+              state.viewMode = "mockup";
+              syncMockupControls();
+              updateSummaryMeta();
+            });
+
+            const visBtn = document.createElement("button");
+            visBtn.type = "button";
+            visBtn.className = `layer-ctrl-btn${layer.visible ? " is-on" : ""}`;
+            visBtn.title = layer.visible ? "Hide Layer" : "Show Layer";
+            visBtn.dataset.layerVis = layer.id;
+            visBtn.textContent = layer.visible ? "●" : "○";
+            visBtn.addEventListener("click", () => {
+              layer.visible = !layer.visible;
+              state.viewMode = "mockup";
+              syncMockupControls();
+              renderSvg();
+            });
+
+            const upBtn = document.createElement("button");
+            upBtn.type = "button";
+            upBtn.className = "layer-ctrl-btn";
+            upBtn.title = "Bring Forward";
+            upBtn.dataset.layerUp = layer.id;
+            upBtn.textContent = "↑";
+            upBtn.disabled = i === layers.length - 1;
+            upBtn.addEventListener("click", () => {
+              if (i < layers.length - 1) {
+                const tmp = layers[i + 1];
+                layers[i + 1] = layers[i];
+                layers[i] = tmp;
+                state.viewMode = "mockup";
+                syncMockupControls();
+                renderSvg();
+              }
+            });
+
+            const downBtn = document.createElement("button");
+            downBtn.type = "button";
+            downBtn.className = "layer-ctrl-btn";
+            downBtn.title = "Send Backward";
+            downBtn.dataset.layerDown = layer.id;
+            downBtn.textContent = "↓";
+            downBtn.disabled = i === 0;
+            downBtn.addEventListener("click", () => {
+              if (i > 0) {
+                const tmp = layers[i - 1];
+                layers[i - 1] = layers[i];
+                layers[i] = tmp;
+                state.viewMode = "mockup";
+                syncMockupControls();
+                renderSvg();
+              }
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "layer-ctrl-btn is-danger";
+            delBtn.title = "Delete Layer";
+            delBtn.dataset.layerDel = layer.id;
+            delBtn.textContent = "×";
+            delBtn.disabled = layers.length <= 1;
+            delBtn.addEventListener("click", () => {
+              if (layers.length <= 1) return;
+              mk.layers = layers.filter((item) => item.id !== layer.id);
+              if (mk.activeLayerId === layer.id) {
+                mk.activeLayerId = mk.layers[mk.layers.length - 1].id;
+              }
+              state.viewMode = "mockup";
+              syncMockupControls();
+              renderSvg();
+            });
+
+            row.appendChild(selBtn);
+            row.appendChild(visBtn);
+            row.appendChild(upBtn);
+            row.appendChild(downBtn);
+            row.appendChild(delBtn);
+            listEl.appendChild(row);
+          }
+        }
+
         function syncMockupControls() {
           const mk = state.mockup;
-          document.querySelectorAll("[data-mockup-shape]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.mockupShape === mk.shape);
-          });
+          const layer = getActiveMockupLayer();
+
+          // Stage Surface
           document.querySelectorAll("[data-mockup-surface]").forEach((b) => {
             b.classList.toggle("is-active", b.dataset.mockupSurface === mk.surface);
-          });
-          document.querySelectorAll("[data-mockup-finish]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.mockupFinish === mk.finish);
           });
 
           // Background Image subpanel
@@ -4961,56 +5688,88 @@
           el.bgImageDim.value = mk.bgImageDim;
           el.bgImageDimVal.textContent = `${mk.bgImageDim}%`;
 
-          el.mockupBorderToggle.checked = mk.borderOn;
-          const showBorderSub = mk.borderOn || mk.shape !== "diecut";
+          // Sticker Layers Stack & Banner
+          renderMockupLayersList();
+          el.activeLayerLabel.textContent = `Layer: ${layer.name || "Sticker"}`;
+          el.replaceLayerImgBtn.classList.toggle("hidden", layer.sourceType !== "image");
+          el.layerImageFitGroup.classList.toggle("hidden", layer.sourceType !== "image" || layer.shape === "diecut");
+          document.querySelectorAll("[data-canvas-drag]").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.canvasDrag === mk.dragMode);
+          });
+          document.querySelectorAll("[data-layer-img-fit]").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.layerImgFit === layer.imageFit);
+          });
+
+          // Per-Layer Placement & Scale
+          el.layerPosXSlider.value = layer.posX;
+          el.layerPosXVal.textContent = `${layer.posX}px`;
+          el.layerPosYSlider.value = layer.posY;
+          el.layerPosYVal.textContent = `${layer.posY}px`;
+          el.layerScaleSlider.value = layer.scale;
+          el.layerScaleVal.textContent = `${layer.scale}%`;
+          el.layerRotationSlider.value = layer.layerRotation;
+          el.layerRotationVal.textContent = `${layer.layerRotation}°`;
+          el.layerOpacitySlider.value = layer.opacity;
+          el.layerOpacityVal.textContent = `${layer.opacity}%`;
+
+          // Per-Layer Cut, Backing, Keyline
+          document.querySelectorAll("[data-mockup-shape]").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.mockupShape === layer.shape);
+          });
+          document.querySelectorAll("[data-mockup-finish]").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.mockupFinish === layer.finish);
+          });
+
+          el.mockupBorderToggle.checked = layer.borderOn;
+          const showBorderSub = layer.borderOn || layer.shape !== "diecut";
           el.mockupBorderControls.classList.toggle("hidden", !showBorderSub);
-          el.mockupBorderWidth.value = mk.borderWidth;
-          el.mockupBorderWidthVal.textContent = `${mk.borderWidth}px`;
-          el.mockupBorderPicker.value = mk.borderColor;
+          el.mockupBorderWidth.value = layer.borderWidth;
+          el.mockupBorderWidthVal.textContent = `${layer.borderWidth}px`;
+          el.mockupBorderPicker.value = layer.borderColor;
           document.querySelectorAll("[data-mockup-border-color]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.mockupBorderColor.toLowerCase() === mk.borderColor.toLowerCase());
+            b.classList.toggle("is-active", b.dataset.mockupBorderColor.toLowerCase() === layer.borderColor.toLowerCase());
           });
 
-          el.mockupOutlineToggle.checked = mk.outlineOn;
-          el.mockupOutlineControls.classList.toggle("hidden", !mk.outlineOn);
-          el.mockupOutlineWidth.value = mk.outlineWidth;
-          el.mockupOutlineWidthVal.textContent = `${mk.outlineWidth}px`;
-          el.mockupOutlinePicker.value = mk.outlineColor;
+          el.mockupOutlineToggle.checked = layer.outlineOn;
+          el.mockupOutlineControls.classList.toggle("hidden", !layer.outlineOn);
+          el.mockupOutlineWidth.value = layer.outlineWidth;
+          el.mockupOutlineWidthVal.textContent = `${layer.outlineWidth}px`;
+          el.mockupOutlinePicker.value = layer.outlineColor;
           document.querySelectorAll("[data-mockup-outline-color]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.mockupOutlineColor.toLowerCase() === mk.outlineColor.toLowerCase());
+            b.classList.toggle("is-active", b.dataset.mockupOutlineColor.toLowerCase() === layer.outlineColor.toLowerCase());
           });
 
-          // 8-way Peel Side & Depth
+          // Per-Layer 8-way Peel Side & Depth
           document.querySelectorAll("[data-peel-dir]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.peelDir === mk.peelDir);
+            b.classList.toggle("is-active", b.dataset.peelDir === layer.peelDir);
           });
-          el.peelFlatBtn.classList.toggle("is-active", mk.peel === 0);
-          el.mockupPeelDirLabel.textContent = getPeelDirection(mk.peelDir).label;
-          el.mockupPeelSlider.value = mk.peel;
-          el.mockupPeelVal.textContent = `${mk.peel}%`;
+          el.peelFlatBtn.classList.toggle("is-active", layer.peel === 0);
+          el.mockupPeelDirLabel.textContent = getPeelDirection(layer.peelDir).label;
+          el.mockupPeelSlider.value = layer.peel;
+          el.mockupPeelVal.textContent = `${layer.peel}%`;
 
-          el.mockupGlossSlider.value = mk.gloss;
-          el.mockupGlossVal.textContent = `${mk.gloss}%`;
+          el.mockupGlossSlider.value = layer.gloss;
+          el.mockupGlossVal.textContent = `${layer.gloss}%`;
 
-          // Drop Shadow Controls
-          el.mockupShadowToggle.checked = mk.dropShadow;
-          el.mockupShadowControls.classList.toggle("hidden", !mk.dropShadow);
-          el.shadowOpacitySlider.value = mk.shadowOpacity;
-          el.shadowOpacityVal.textContent = `${mk.shadowOpacity}%`;
-          el.shadowSpreadSlider.value = mk.shadowSpread;
-          el.shadowSpreadVal.textContent = `${mk.shadowSpread > 0 ? "+" : ""}${mk.shadowSpread}px`;
-          el.shadowDistanceSlider.value = mk.shadowDistance;
-          el.shadowDistanceVal.textContent = `${mk.shadowDistance}px`;
-          el.shadowBlurSlider.value = mk.shadowBlur;
-          el.shadowBlurVal.textContent = `${mk.shadowBlur}px`;
-          el.shadowAngleSlider.value = mk.shadowAngle;
-          el.shadowAngleVal.textContent = `${mk.shadowAngle}°`;
+          // Per-Layer Drop Shadow Controls
+          el.mockupShadowToggle.checked = layer.dropShadow;
+          el.mockupShadowControls.classList.toggle("hidden", !layer.dropShadow);
+          el.shadowOpacitySlider.value = layer.shadowOpacity;
+          el.shadowOpacityVal.textContent = `${layer.shadowOpacity}%`;
+          el.shadowSpreadSlider.value = layer.shadowSpread;
+          el.shadowSpreadVal.textContent = `${layer.shadowSpread > 0 ? "+" : ""}${layer.shadowSpread}px`;
+          el.shadowDistanceSlider.value = layer.shadowDistance;
+          el.shadowDistanceVal.textContent = `${layer.shadowDistance}px`;
+          el.shadowBlurSlider.value = layer.shadowBlur;
+          el.shadowBlurVal.textContent = `${layer.shadowBlur}px`;
+          el.shadowAngleSlider.value = layer.shadowAngle;
+          el.shadowAngleVal.textContent = `${layer.shadowAngle}°`;
           document.querySelectorAll("[data-shadow-angle]").forEach((b) => {
-            b.classList.toggle("is-active", Number(b.dataset.shadowAngle) === mk.shadowAngle);
+            b.classList.toggle("is-active", Number(b.dataset.shadowAngle) === layer.shadowAngle);
           });
-          el.shadowColorPicker.value = mk.shadowColor;
+          el.shadowColorPicker.value = layer.shadowColor;
           document.querySelectorAll("[data-shadow-color]").forEach((b) => {
-            b.classList.toggle("is-active", b.dataset.shadowColor.toLowerCase() === mk.shadowColor.toLowerCase());
+            b.classList.toggle("is-active", b.dataset.shadowColor.toLowerCase() === layer.shadowColor.toLowerCase());
           });
         }
 
@@ -5323,17 +6082,23 @@
               if (target === "dieCutWidth") state.dieCutWidth = 46;
               if (target === "tileGap") state.tileGap = 24;
               if (target === "rowOffset") state.rowOffset = 0;
-              if (target === "mockupBorderWidth") state.mockup.borderWidth = 44;
-              if (target === "mockupOutlineWidth") state.mockup.outlineWidth = 18;
-              if (target === "mockupPeel") state.mockup.peel = 28;
-              if (target === "mockupGloss") state.mockup.gloss = 35;
+              const activeLayer = getActiveMockupLayer();
+              if (target === "layerPosX") activeLayer.posX = 0;
+              if (target === "layerPosY") activeLayer.posY = 0;
+              if (target === "layerScale") activeLayer.scale = 100;
+              if (target === "layerRotation") activeLayer.layerRotation = 0;
+              if (target === "layerOpacity") activeLayer.opacity = 100;
+              if (target === "mockupBorderWidth") activeLayer.borderWidth = 44;
+              if (target === "mockupOutlineWidth") activeLayer.outlineWidth = 18;
+              if (target === "mockupPeel") activeLayer.peel = 28;
+              if (target === "mockupGloss") activeLayer.gloss = 35;
               if (target === "bgImageBlur") state.mockup.bgImageBlur = 0;
               if (target === "bgImageDim") state.mockup.bgImageDim = 0;
-              if (target === "shadowOpacity") state.mockup.shadowOpacity = 32;
-              if (target === "shadowSpread") state.mockup.shadowSpread = 2;
-              if (target === "shadowDistance") state.mockup.shadowDistance = 22;
-              if (target === "shadowBlur") state.mockup.shadowBlur = 24;
-              if (target === "shadowAngle") state.mockup.shadowAngle = 65;
+              if (target === "shadowOpacity") activeLayer.shadowOpacity = 32;
+              if (target === "shadowSpread") activeLayer.shadowSpread = 2;
+              if (target === "shadowDistance") activeLayer.shadowDistance = 22;
+              if (target === "shadowBlur") activeLayer.shadowBlur = 24;
+              if (target === "shadowAngle") activeLayer.shadowAngle = 65;
               syncAllControlsFromState();
               renderSvg();
             });
@@ -5535,7 +6300,119 @@
             });
           });
 
-          // Sticker Mockup Controls
+          // Sticker Mockup Controls & Layer Engine
+          const detectImageStickerMetrics = (dataUrl) =>
+            new Promise((resolve) => {
+              const full = { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5 };
+              if (typeof Image === "undefined") {
+                resolve({ aspect: 1, bounds: full });
+                return;
+              }
+              const img = new Image();
+              img.onload = () => {
+                const nw = img.naturalWidth || 100;
+                const nh = img.naturalHeight || 100;
+                const aspect = nw / Math.max(1, nh);
+                try {
+                  const canvas = document.createElement("canvas");
+                  const scanW = aspect >= 1 ? 96 : Math.max(16, Math.round(96 * aspect));
+                  const scanH = aspect >= 1 ? Math.max(16, Math.round(96 / aspect)) : 96;
+                  canvas.width = scanW;
+                  canvas.height = scanH;
+                  const ctx = canvas.getContext && canvas.getContext("2d");
+                  if (!ctx) {
+                    resolve({ aspect, bounds: full });
+                    return;
+                  }
+                  ctx.drawImage(img, 0, 0, scanW, scanH);
+                  const data = ctx.getImageData(0, 0, scanW, scanH).data;
+                  let minPx = scanW;
+                  let maxPx = -1;
+                  let minPy = scanH;
+                  let maxPy = -1;
+                  for (let y = 0; y < scanH; y++) {
+                    for (let x = 0; x < scanW; x++) {
+                      if (data[(y * scanW + x) * 4 + 3] > 14) {
+                        if (x < minPx) minPx = x;
+                        if (x > maxPx) maxPx = x;
+                        if (y < minPy) minPy = y;
+                        if (y > maxPy) maxPy = y;
+                      }
+                    }
+                  }
+                  if (maxPx < minPx || maxPy < minPy) {
+                    resolve({ aspect, bounds: full });
+                    return;
+                  }
+                  resolve({
+                    aspect,
+                    bounds: {
+                      minX: minPx / scanW - 0.5,
+                      maxX: (maxPx + 1) / scanW - 0.5,
+                      minY: minPy / scanH - 0.5,
+                      maxY: (maxPy + 1) / scanH - 0.5
+                    }
+                  });
+                } catch (_err) {
+                  resolve({ aspect, bounds: full });
+                }
+              };
+              img.onerror = () => resolve({ aspect: 1, bounds: full });
+              img.src = dataUrl;
+            });
+
+          const handleStickerImageFiles = (files, replaceActive = false) => {
+            const list = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith("image/"));
+            if (list.length === 0) return;
+
+            list.forEach((file, idx) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const dataUrl = reader.result;
+                const cleanName = (file.name || "Sticker Image").replace(/\.[^.]+$/, "");
+                if (replaceActive && idx === 0) {
+                  const active = getActiveMockupLayer();
+                  active.sourceType = "image";
+                  active.name = cleanName;
+                  active.imageDataUrl = dataUrl;
+                  active.imageAspect = 1;
+                  active.imageBounds = { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5 };
+                  state.viewMode = "mockup";
+                  syncAllControlsFromState();
+                  renderSvg();
+                  detectImageStickerMetrics(dataUrl).then((m) => {
+                    active.imageAspect = m.aspect;
+                    active.imageBounds = m.bounds;
+                    renderSvg();
+                  });
+                  return;
+                }
+
+                const existingCount = state.mockup.layers.length;
+                const stagger = ((existingCount + idx) % 4) * 56 - 28;
+                const newLayer = createMockupLayer({
+                  sourceType: "image",
+                  name: cleanName,
+                  imageDataUrl: dataUrl,
+                  scale: existingCount > 0 ? 72 : 92,
+                  posX: existingCount > 0 ? stagger : 0,
+                  posY: existingCount > 0 ? stagger : 0
+                });
+                state.mockup.layers.push(newLayer);
+                state.mockup.activeLayerId = newLayer.id;
+                state.viewMode = "mockup";
+                syncAllControlsFromState();
+                renderSvg();
+                detectImageStickerMetrics(dataUrl).then((m) => {
+                  newLayer.imageAspect = m.aspect;
+                  newLayer.imageBounds = m.bounds;
+                  renderSvg();
+                });
+              };
+              reader.readAsDataURL(file);
+            });
+          };
+
           const handleBgImageFile = (files) => {
             const file = files && files[0];
             if (!file || !file.type.startsWith("image/")) return;
@@ -5551,9 +6428,134 @@
             reader.readAsDataURL(file);
           };
 
+          // Layer Stack Buttons & Dropzone
+          el.addImgLayerBtn.addEventListener("click", () => el.stickerLayerFileInput.click());
+          el.stickerLayerDropzone.addEventListener("click", () => el.stickerLayerFileInput.click());
+          el.stickerLayerDropzone.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              el.stickerLayerFileInput.click();
+            }
+          });
+          el.stickerLayerFileInput.addEventListener("change", (e) => {
+            handleStickerImageFiles(e.target.files, false);
+            e.target.value = "";
+          });
+          el.stickerLayerDropzone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            el.stickerLayerDropzone.classList.add("is-dragover");
+          });
+          el.stickerLayerDropzone.addEventListener("dragleave", () => {
+            el.stickerLayerDropzone.classList.remove("is-dragover");
+          });
+          el.stickerLayerDropzone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            el.stickerLayerDropzone.classList.remove("is-dragover");
+            handleStickerImageFiles(e.dataTransfer.files, false);
+          });
+
+          el.replaceLayerImgBtn.addEventListener("click", () => el.replaceLayerFileInput.click());
+          el.replaceLayerFileInput.addEventListener("change", (e) => {
+            handleStickerImageFiles(e.target.files, true);
+            e.target.value = "";
+          });
+
+          el.addEmblemLayerBtn.addEventListener("click", () => {
+            const count = state.mockup.layers.length;
+            const stagger = (count % 4) * 56 - 28;
+            const added = createMockupLayer({
+              sourceType: "emblem",
+              name: `Emblem ${count + 1}`,
+              scale: 72,
+              posX: stagger,
+              posY: stagger
+            });
+            state.mockup.layers.push(added);
+            state.mockup.activeLayerId = added.id;
+            state.viewMode = "mockup";
+            syncAllControlsFromState();
+            renderSvg();
+          });
+
+          el.duplicateLayerBtn.addEventListener("click", () => {
+            const src = getActiveMockupLayer();
+            const dup = createMockupLayer({
+              ...src,
+              id: undefined,
+              name: `${src.name} Copy`,
+              posX: Math.max(-420, Math.min(420, (src.posX || 0) + 48)),
+              posY: Math.max(-420, Math.min(420, (src.posY || 0) + 48)),
+              imageBounds: src.imageBounds ? { ...src.imageBounds } : undefined
+            });
+            state.mockup.layers.push(dup);
+            state.mockup.activeLayerId = dup.id;
+            state.viewMode = "mockup";
+            syncAllControlsFromState();
+            renderSvg();
+          });
+
+          document.querySelectorAll("[data-canvas-drag]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.mockup.dragMode = btn.dataset.canvasDrag;
+              state.viewMode = "mockup";
+              syncMockupControls();
+            });
+          });
+
+          document.querySelectorAll("[data-layer-img-fit]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const layer = getActiveMockupLayer();
+              layer.imageFit = btn.dataset.layerImgFit;
+              state.viewMode = "mockup";
+              syncMockupControls();
+              renderSvg();
+            });
+          });
+
+          el.layerPosXSlider.addEventListener("input", (e) => {
+            const layer = getActiveMockupLayer();
+            layer.posX = Number(e.target.value);
+            el.layerPosXVal.textContent = `${layer.posX}px`;
+            state.viewMode = "mockup";
+            renderSvg();
+          });
+
+          el.layerPosYSlider.addEventListener("input", (e) => {
+            const layer = getActiveMockupLayer();
+            layer.posY = Number(e.target.value);
+            el.layerPosYVal.textContent = `${layer.posY}px`;
+            state.viewMode = "mockup";
+            renderSvg();
+          });
+
+          el.layerScaleSlider.addEventListener("input", (e) => {
+            const layer = getActiveMockupLayer();
+            layer.scale = Number(e.target.value);
+            el.layerScaleVal.textContent = `${layer.scale}%`;
+            state.viewMode = "mockup";
+            renderSvg();
+          });
+
+          el.layerRotationSlider.addEventListener("input", (e) => {
+            const layer = getActiveMockupLayer();
+            layer.layerRotation = Number(e.target.value);
+            el.layerRotationVal.textContent = `${layer.layerRotation}°`;
+            state.viewMode = "mockup";
+            renderSvg();
+          });
+
+          el.layerOpacitySlider.addEventListener("input", (e) => {
+            const layer = getActiveMockupLayer();
+            layer.opacity = Number(e.target.value);
+            el.layerOpacityVal.textContent = `${layer.opacity}%`;
+            state.viewMode = "mockup";
+            renderSvg();
+          });
+
           document.querySelectorAll("[data-mockup-shape]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.shape = btn.dataset.mockupShape;
+              const layer = getActiveMockupLayer();
+              layer.shape = btn.dataset.mockupShape;
               state.viewMode = "mockup";
               syncAllControlsFromState();
               renderSvg();
@@ -5624,7 +6626,8 @@
 
           document.querySelectorAll("[data-mockup-finish]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.finish = btn.dataset.mockupFinish;
+              const layer = getActiveMockupLayer();
+              layer.finish = btn.dataset.mockupFinish;
               state.viewMode = "mockup";
               syncAllControlsFromState();
               renderSvg();
@@ -5632,22 +6635,25 @@
           });
 
           el.mockupBorderToggle.addEventListener("change", (e) => {
-            state.mockup.borderOn = e.target.checked;
+            const layer = getActiveMockupLayer();
+            layer.borderOn = e.target.checked;
             state.viewMode = "mockup";
             syncAllControlsFromState();
             renderSvg();
           });
 
           el.mockupBorderWidth.addEventListener("input", (e) => {
-            state.mockup.borderWidth = Number(e.target.value);
-            el.mockupBorderWidthVal.textContent = `${state.mockup.borderWidth}px`;
+            const layer = getActiveMockupLayer();
+            layer.borderWidth = Number(e.target.value);
+            el.mockupBorderWidthVal.textContent = `${layer.borderWidth}px`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           document.querySelectorAll("[data-mockup-border-color]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.borderColor = btn.dataset.mockupBorderColor;
+              const layer = getActiveMockupLayer();
+              layer.borderColor = btn.dataset.mockupBorderColor;
               state.viewMode = "mockup";
               syncMockupControls();
               renderSvg();
@@ -5655,29 +6661,33 @@
           });
 
           el.mockupBorderPicker.addEventListener("input", (e) => {
-            state.mockup.borderColor = e.target.value;
+            const layer = getActiveMockupLayer();
+            layer.borderColor = e.target.value;
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
           });
 
           el.mockupOutlineToggle.addEventListener("change", (e) => {
-            state.mockup.outlineOn = e.target.checked;
+            const layer = getActiveMockupLayer();
+            layer.outlineOn = e.target.checked;
             state.viewMode = "mockup";
             syncAllControlsFromState();
             renderSvg();
           });
 
           el.mockupOutlineWidth.addEventListener("input", (e) => {
-            state.mockup.outlineWidth = Number(e.target.value);
-            el.mockupOutlineWidthVal.textContent = `${state.mockup.outlineWidth}px`;
+            const layer = getActiveMockupLayer();
+            layer.outlineWidth = Number(e.target.value);
+            el.mockupOutlineWidthVal.textContent = `${layer.outlineWidth}px`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           document.querySelectorAll("[data-mockup-outline-color]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.outlineColor = btn.dataset.mockupOutlineColor;
+              const layer = getActiveMockupLayer();
+              layer.outlineColor = btn.dataset.mockupOutlineColor;
               state.viewMode = "mockup";
               syncMockupControls();
               renderSvg();
@@ -5685,7 +6695,8 @@
           });
 
           el.mockupOutlinePicker.addEventListener("input", (e) => {
-            state.mockup.outlineColor = e.target.value;
+            const layer = getActiveMockupLayer();
+            layer.outlineColor = e.target.value;
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
@@ -5693,8 +6704,9 @@
 
           document.querySelectorAll("[data-peel-dir]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.peelDir = btn.dataset.peelDir;
-              if (state.mockup.peel === 0) state.mockup.peel = 28;
+              const layer = getActiveMockupLayer();
+              layer.peelDir = btn.dataset.peelDir;
+              if (layer.peel === 0) layer.peel = 28;
               state.viewMode = "mockup";
               syncMockupControls();
               renderSvg();
@@ -5702,64 +6714,73 @@
           });
 
           el.peelFlatBtn.addEventListener("click", () => {
-            state.mockup.peel = 0;
+            const layer = getActiveMockupLayer();
+            layer.peel = 0;
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
           });
 
           el.mockupPeelSlider.addEventListener("input", (e) => {
-            state.mockup.peel = Number(e.target.value);
-            el.mockupPeelVal.textContent = `${state.mockup.peel}%`;
-            el.peelFlatBtn.classList.toggle("is-active", state.mockup.peel === 0);
+            const layer = getActiveMockupLayer();
+            layer.peel = Number(e.target.value);
+            el.mockupPeelVal.textContent = `${layer.peel}%`;
+            el.peelFlatBtn.classList.toggle("is-active", layer.peel === 0);
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.mockupGlossSlider.addEventListener("input", (e) => {
-            state.mockup.gloss = Number(e.target.value);
-            el.mockupGlossVal.textContent = `${state.mockup.gloss}%`;
+            const layer = getActiveMockupLayer();
+            layer.gloss = Number(e.target.value);
+            el.mockupGlossVal.textContent = `${layer.gloss}%`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.mockupShadowToggle.addEventListener("change", (e) => {
-            state.mockup.dropShadow = e.target.checked;
+            const layer = getActiveMockupLayer();
+            layer.dropShadow = e.target.checked;
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
           });
 
           el.shadowOpacitySlider.addEventListener("input", (e) => {
-            state.mockup.shadowOpacity = Number(e.target.value);
-            el.shadowOpacityVal.textContent = `${state.mockup.shadowOpacity}%`;
+            const layer = getActiveMockupLayer();
+            layer.shadowOpacity = Number(e.target.value);
+            el.shadowOpacityVal.textContent = `${layer.shadowOpacity}%`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.shadowSpreadSlider.addEventListener("input", (e) => {
-            state.mockup.shadowSpread = Number(e.target.value);
-            el.shadowSpreadVal.textContent = `${state.mockup.shadowSpread > 0 ? "+" : ""}${state.mockup.shadowSpread}px`;
+            const layer = getActiveMockupLayer();
+            layer.shadowSpread = Number(e.target.value);
+            el.shadowSpreadVal.textContent = `${layer.shadowSpread > 0 ? "+" : ""}${layer.shadowSpread}px`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.shadowDistanceSlider.addEventListener("input", (e) => {
-            state.mockup.shadowDistance = Number(e.target.value);
-            el.shadowDistanceVal.textContent = `${state.mockup.shadowDistance}px`;
+            const layer = getActiveMockupLayer();
+            layer.shadowDistance = Number(e.target.value);
+            el.shadowDistanceVal.textContent = `${layer.shadowDistance}px`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.shadowBlurSlider.addEventListener("input", (e) => {
-            state.mockup.shadowBlur = Number(e.target.value);
-            el.shadowBlurVal.textContent = `${state.mockup.shadowBlur}px`;
+            const layer = getActiveMockupLayer();
+            layer.shadowBlur = Number(e.target.value);
+            el.shadowBlurVal.textContent = `${layer.shadowBlur}px`;
             state.viewMode = "mockup";
             renderSvg();
           });
 
           el.shadowAngleSlider.addEventListener("input", (e) => {
-            state.mockup.shadowAngle = Number(e.target.value);
+            const layer = getActiveMockupLayer();
+            layer.shadowAngle = Number(e.target.value);
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
@@ -5767,7 +6788,8 @@
 
           document.querySelectorAll("[data-shadow-angle]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.shadowAngle = Number(btn.dataset.shadowAngle);
+              const layer = getActiveMockupLayer();
+              layer.shadowAngle = Number(btn.dataset.shadowAngle);
               state.viewMode = "mockup";
               syncMockupControls();
               renderSvg();
@@ -5776,7 +6798,8 @@
 
           document.querySelectorAll("[data-shadow-color]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.mockup.shadowColor = btn.dataset.shadowColor;
+              const layer = getActiveMockupLayer();
+              layer.shadowColor = btn.dataset.shadowColor;
               state.viewMode = "mockup";
               syncMockupControls();
               renderSvg();
@@ -5784,38 +6807,25 @@
           });
 
           el.shadowColorPicker.addEventListener("input", (e) => {
-            state.mockup.shadowColor = e.target.value;
+            const layer = getActiveMockupLayer();
+            layer.shadowColor = e.target.value;
             state.viewMode = "mockup";
             syncMockupControls();
             renderSvg();
           });
 
           el.resetMockupBtn.addEventListener("click", () => {
+            const fresh = createMockupLayer({ id: "layer-1" });
             Object.assign(state.mockup, {
-              shape: "diecut",
               surface: "studio",
               bgImageDataUrl: null,
               bgImageName: "",
               bgImageFit: "cover",
               bgImageBlur: 0,
               bgImageDim: 0,
-              borderOn: true,
-              borderWidth: 44,
-              borderColor: "#ffffff",
-              outlineOn: false,
-              outlineWidth: 18,
-              outlineColor: "#141414",
-              peelDir: "tl",
-              peel: 28,
-              finish: "gloss",
-              gloss: 35,
-              dropShadow: true,
-              shadowOpacity: 32,
-              shadowSpread: 2,
-              shadowDistance: 22,
-              shadowBlur: 24,
-              shadowAngle: 65,
-              shadowColor: "#111111",
+              dragMode: "peel",
+              layers: [fresh],
+              activeLayerId: fresh.id,
               pointerX: 0,
               pointerY: 0
             });
@@ -5824,14 +6834,19 @@
             renderSvg();
           });
 
-          // Live Mockup Canvas Interaction: pointer light tilt & 8-way drag-to-peel
+          // Live Mockup Canvas Interaction: pointer light tilt, 8-way drag-to-peel, & drag-to-move layer
           let sheenRaf = 0;
-          let peelDragging = false;
+          let canvasDragging = false;
           let peelDragStartProj = 0;
           let peelStartVal = 0;
+          let moveDragStartX = 0;
+          let moveDragStartY = 0;
+          let moveStartPosX = 0;
+          let moveStartPosY = 0;
 
           const getClientPeelProj = (clientX, clientY, rect) => {
-            const dir = getPeelDirection(state.mockup.peelDir);
+            const layer = getActiveMockupLayer();
+            const dir = getPeelDirection(layer.peelDir);
             const relX = (clientX - rect.left) / rect.width;
             const relY = (clientY - rect.top) / rect.height;
             return relX * dir.nx + relY * dir.ny;
@@ -5840,14 +6855,18 @@
           const updateFinishGradientShift = () => {
             sheenRaf = 0;
             if (state.viewMode !== "mockup") return;
-            const grad = el.svg.querySelector("#sticker-finish-grad");
-            if (!grad) return;
-            const shiftX = state.mockup.pointerX * 180;
-            const shiftY = state.mockup.pointerY * 140;
-            grad.setAttribute("x1", (120 + shiftX).toFixed(1));
-            grad.setAttribute("y1", (60 + shiftY).toFixed(1));
-            grad.setAttribute("x2", (960 + shiftX).toFixed(1));
-            grad.setAttribute("y2", (920 + shiftY).toFixed(1));
+            el.svg.querySelectorAll("[data-finish-grad]").forEach((grad) => {
+              const cx = parseFloat(grad.getAttribute("data-base-cx") || "540");
+              const cy = parseFloat(grad.getAttribute("data-base-cy") || "540");
+              const sc = parseFloat(grad.getAttribute("data-base-scale") || "1");
+              const shiftX = state.mockup.pointerX * 180 * sc;
+              const shiftY = state.mockup.pointerY * 140 * sc;
+              const half = 420 * sc;
+              grad.setAttribute("x1", (cx - half + shiftX).toFixed(1));
+              grad.setAttribute("y1", (cy - half * 1.05 + shiftY).toFixed(1));
+              grad.setAttribute("x2", (cx + half + shiftX).toFixed(1));
+              grad.setAttribute("y2", (cy + half * 0.95 + shiftY).toFixed(1));
+            });
           };
 
           el.artboardFrame.addEventListener("pointermove", (e) => {
@@ -5859,16 +6878,32 @@
             state.mockup.pointerX = Math.max(-1, Math.min(1, nx));
             state.mockup.pointerY = Math.max(-1, Math.min(1, ny));
 
-            if (peelDragging) {
-              const curProj = getClientPeelProj(e.clientX, e.clientY, rect);
-              const deltaPct = Math.round((curProj - peelDragStartProj) * 130);
-              const nextPeel = Math.max(0, Math.min(100, peelStartVal + deltaPct));
-              if (nextPeel !== state.mockup.peel) {
-                state.mockup.peel = nextPeel;
-                el.mockupPeelSlider.value = nextPeel;
-                el.mockupPeelVal.textContent = `${nextPeel}%`;
-                el.peelFlatBtn.classList.toggle("is-active", nextPeel === 0);
-                renderSvg();
+            if (canvasDragging) {
+              const layer = getActiveMockupLayer();
+              if (state.mockup.dragMode === "move") {
+                const svgRatio = ARTBOARD_SIZE / rect.width;
+                const nextX = Math.max(-420, Math.min(420, Math.round(moveStartPosX + (e.clientX - moveDragStartX) * svgRatio)));
+                const nextY = Math.max(-420, Math.min(420, Math.round(moveStartPosY + (e.clientY - moveDragStartY) * svgRatio)));
+                if (nextX !== layer.posX || nextY !== layer.posY) {
+                  layer.posX = nextX;
+                  layer.posY = nextY;
+                  el.layerPosXSlider.value = nextX;
+                  el.layerPosXVal.textContent = `${nextX}px`;
+                  el.layerPosYSlider.value = nextY;
+                  el.layerPosYVal.textContent = `${nextY}px`;
+                  renderSvg();
+                }
+              } else {
+                const curProj = getClientPeelProj(e.clientX, e.clientY, rect);
+                const deltaPct = Math.round((curProj - peelDragStartProj) * 130);
+                const nextPeel = Math.max(0, Math.min(100, peelStartVal + deltaPct));
+                if (nextPeel !== layer.peel) {
+                  layer.peel = nextPeel;
+                  el.mockupPeelSlider.value = nextPeel;
+                  el.mockupPeelVal.textContent = `${nextPeel}%`;
+                  el.peelFlatBtn.classList.toggle("is-active", nextPeel === 0);
+                  renderSvg();
+                }
               }
             } else if (!sheenRaf) {
               sheenRaf = requestAnimationFrame(updateFinishGradientShift);
@@ -5879,9 +6914,26 @@
             if (state.viewMode !== "mockup" || e.button !== 0) return;
             const rect = el.artboardFrame.getBoundingClientRect();
             if (rect.width <= 0) return;
-            peelDragging = true;
+            const hitEl = e.target && typeof e.target.closest === "function"
+              ? e.target.closest("[data-layer-id]")
+              : null;
+            const hitLayerId = hitEl && (hitEl.getAttribute("data-layer-id") || (hitEl.dataset && hitEl.dataset.layerId));
+            if (hitLayerId && hitLayerId !== state.mockup.activeLayerId) {
+              const foundLayer = state.mockup.layers.find((l) => l.id === hitLayerId && l.visible);
+              if (foundLayer) {
+                state.mockup.activeLayerId = foundLayer.id;
+                renderMockupLayersList();
+                syncMockupControls();
+              }
+            }
+            const layer = getActiveMockupLayer();
+            canvasDragging = true;
             peelDragStartProj = getClientPeelProj(e.clientX, e.clientY, rect);
-            peelStartVal = state.mockup.peel;
+            peelStartVal = layer.peel;
+            moveDragStartX = e.clientX;
+            moveDragStartY = e.clientY;
+            moveStartPosX = layer.posX || 0;
+            moveStartPosY = layer.posY || 0;
             if (typeof el.artboardFrame.setPointerCapture === "function") {
               try {
                 el.artboardFrame.setPointerCapture(e.pointerId);
@@ -5889,13 +6941,13 @@
             }
           });
 
-          const endPeelDrag = () => {
-            peelDragging = false;
+          const endCanvasDrag = () => {
+            canvasDragging = false;
           };
-          el.artboardFrame.addEventListener("pointerup", endPeelDrag);
-          el.artboardFrame.addEventListener("pointercancel", endPeelDrag);
+          el.artboardFrame.addEventListener("pointerup", endCanvasDrag);
+          el.artboardFrame.addEventListener("pointercancel", endCanvasDrag);
           el.artboardFrame.addEventListener("pointerleave", () => {
-            if (peelDragging || state.viewMode !== "mockup") return;
+            if (canvasDragging || state.viewMode !== "mockup") return;
             state.mockup.pointerX = 0;
             state.mockup.pointerY = 0;
             if (!sheenRaf) {
