@@ -1354,6 +1354,108 @@
         padding: 9px 10px;
       }
 
+      /* Drop Shadow Presets */
+      .shadow-preset-save-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .shadow-preset-input {
+        width: 100%;
+        min-width: 0;
+        height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-panel);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--ink-primary);
+      }
+
+      .shadow-preset-input:focus {
+        border-color: var(--rule-ink);
+      }
+
+      .shadow-preset-save-btn {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--rule-ink);
+        background: var(--bg-panel);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-primary);
+        white-space: nowrap;
+        transition: background-color 140ms ease;
+      }
+
+      .shadow-preset-save-btn:hover {
+        background: var(--accent);
+      }
+
+      .shadow-preset-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 152px;
+        overflow-y: auto;
+      }
+
+      .shadow-preset-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 24px;
+        gap: 3px;
+        align-items: stretch;
+      }
+
+      .shadow-preset-row.is-builtin {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .shadow-preset-btn {
+        width: 100%;
+        height: 28px;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 8px;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-panel);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        color: var(--ink-secondary);
+        text-align: left;
+      }
+
+      .shadow-preset-btn:hover {
+        border-color: var(--ink-secondary);
+        color: var(--ink-primary);
+      }
+
+      .shadow-preset-btn.is-active {
+        border-color: var(--rule-ink);
+        background: var(--accent-tint);
+        color: var(--ink-primary);
+        font-weight: 500;
+      }
+
+      .shadow-preset-dot {
+        width: 10px;
+        height: 10px;
+        border: 1px solid rgba(17, 17, 17, 0.28);
+        flex-shrink: 0;
+      }
+
+      .shadow-preset-meta {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--ink-muted);
+        flex-shrink: 0;
+      }
+
       /* Toggle Switch Row (Hairline Style) */
       .toggle-row {
         position: relative;
@@ -2422,6 +2524,25 @@
                 <div id="mockup-shadow-controls" class="mockup-subpanel">
                   <div class="control-group">
                     <div class="control-header">
+                      <span class="control-label">Shadow Presets</span>
+                      <button type="button" class="font-clear-btn hidden" id="apply-shadow-all-btn">Apply to All</button>
+                    </div>
+                    <div class="shadow-preset-save-row">
+                      <input
+                        id="shadow-preset-name"
+                        class="shadow-preset-input"
+                        type="text"
+                        maxlength="28"
+                        placeholder="Preset name (e.g. Soft Lift)"
+                        aria-label="Shadow Preset Name"
+                      />
+                      <button type="button" class="shadow-preset-save-btn" id="save-shadow-preset-btn">Save Preset</button>
+                    </div>
+                    <div id="shadow-presets-list" class="shadow-preset-list" role="list" aria-label="Saved Drop Shadow Presets"></div>
+                  </div>
+
+                  <div class="control-group">
+                    <div class="control-header">
                       <label class="control-label" for="shadow-opacity-slider">Opacity Limit</label>
                       <span class="control-readout">
                         <span id="shadow-opacity-val">32%</span>
@@ -2782,6 +2903,77 @@
           return topLayer;
         }
 
+        const SHADOW_PRESETS_STORAGE_KEY = "mudman_shadow_presets_v1";
+        let nextShadowPresetSeq = 1;
+
+        const BUILTIN_SHADOW_PRESETS = [
+          {
+            id: "builtin-studio",
+            name: "Studio Default",
+            builtin: true,
+            shadowOpacity: 32,
+            shadowSpread: 2,
+            shadowDistance: 22,
+            shadowBlur: 24,
+            shadowAngle: 65,
+            shadowColor: "#111111"
+          },
+          {
+            id: "builtin-tight",
+            name: "Tight Die-Cut",
+            builtin: true,
+            shadowOpacity: 28,
+            shadowSpread: -2,
+            shadowDistance: 8,
+            shadowBlur: 10,
+            shadowAngle: 75,
+            shadowColor: "#111111"
+          },
+          {
+            id: "builtin-float",
+            name: "Floating Lift",
+            builtin: true,
+            shadowOpacity: 38,
+            shadowSpread: 6,
+            shadowDistance: 46,
+            shadowBlur: 44,
+            shadowAngle: 60,
+            shadowColor: "#0f172a"
+          }
+        ];
+
+        function loadCustomShadowPresets() {
+          try {
+            if (typeof localStorage === "undefined") return [];
+            const raw = localStorage.getItem(SHADOW_PRESETS_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            return parsed
+              .filter((p) => p && typeof p.name === "string" && p.name.trim())
+              .map((p, idx) => ({
+                id: String(p.id || `custom-shadow-${idx + 1}`),
+                name: p.name.trim().slice(0, 28),
+                builtin: false,
+                shadowOpacity: Math.max(0, Math.min(100, Number(p.shadowOpacity ?? 32))),
+                shadowSpread: Math.max(-20, Math.min(40, Number(p.shadowSpread ?? 2))),
+                shadowDistance: Math.max(0, Math.min(90, Number(p.shadowDistance ?? 22))),
+                shadowBlur: Math.max(0, Math.min(80, Number(p.shadowBlur ?? 24))),
+                shadowAngle: Math.max(0, Math.min(359, Number(p.shadowAngle ?? 65))),
+                shadowColor: normalizeHex(p.shadowColor) || "#111111"
+              }));
+          } catch (_err) {
+            return [];
+          }
+        }
+
+        function saveCustomShadowPresets(list) {
+          try {
+            if (typeof localStorage === "undefined") return;
+            localStorage.setItem(SHADOW_PRESETS_STORAGE_KEY, JSON.stringify(list));
+          } catch (_err) {}
+        }
+
         state.mockup = {
           surface: "studio", // "studio" | "image" | "checker" | "canvas"
           bgImageDataUrl: null,
@@ -2792,6 +2984,7 @@
           dragMode: "peel", // "peel" | "move"
           layers: [createMockupLayer({ id: "layer-1" })],
           activeLayerId: "layer-1",
+          shadowPresets: loadCustomShadowPresets(),
           pointerX: 0, // -1..1 subtle live light tilt
           pointerY: 0
         };
@@ -2947,7 +3140,11 @@
           shadowBlurVal: document.getElementById("shadow-blur-val"),
           shadowAngleSlider: document.getElementById("shadow-angle-slider"),
           shadowAngleVal: document.getElementById("shadow-angle-val"),
-          shadowColorPicker: document.getElementById("shadow-color-picker")
+          shadowColorPicker: document.getElementById("shadow-color-picker"),
+          applyShadowAllBtn: document.getElementById("apply-shadow-all-btn"),
+          shadowPresetName: document.getElementById("shadow-preset-name"),
+          saveShadowPresetBtn: document.getElementById("save-shadow-preset-btn"),
+          shadowPresetsList: document.getElementById("shadow-presets-list")
         };
 
         // =========================================================================
@@ -5666,6 +5863,149 @@
           }
         }
 
+        function getAllShadowPresets() {
+          return [...BUILTIN_SHADOW_PRESETS, ...(state.mockup.shadowPresets || [])];
+        }
+
+        function isShadowPresetMatch(layer, preset) {
+          if (!layer || !preset || !layer.dropShadow) return false;
+          return (
+            Number(layer.shadowOpacity) === Number(preset.shadowOpacity) &&
+            Number(layer.shadowSpread) === Number(preset.shadowSpread) &&
+            Number(layer.shadowDistance) === Number(preset.shadowDistance) &&
+            Number(layer.shadowBlur) === Number(preset.shadowBlur) &&
+            Number(layer.shadowAngle) === Number(preset.shadowAngle) &&
+            String(layer.shadowColor || "").toLowerCase() === String(preset.shadowColor || "").toLowerCase()
+          );
+        }
+
+        function applyShadowPresetToLayer(layer, preset) {
+          if (!layer || !preset) return;
+          layer.dropShadow = true;
+          layer.shadowOpacity = Number(preset.shadowOpacity);
+          layer.shadowSpread = Number(preset.shadowSpread);
+          layer.shadowDistance = Number(preset.shadowDistance);
+          layer.shadowBlur = Number(preset.shadowBlur);
+          layer.shadowAngle = Number(preset.shadowAngle);
+          layer.shadowColor = String(preset.shadowColor || "#111111");
+        }
+
+        function updateShadowPresetActiveHighlight() {
+          const layer = getActiveMockupLayer();
+          const presets = getAllShadowPresets();
+          if (!el.shadowPresetsList) return;
+          el.shadowPresetsList.querySelectorAll("[data-shadow-preset-id]").forEach((btn) => {
+            const preset = presets.find((p) => p.id === btn.dataset.shadowPresetId);
+            btn.classList.toggle("is-active", Boolean(preset && isShadowPresetMatch(layer, preset)));
+          });
+        }
+
+        function renderShadowPresetsList() {
+          const listEl = el.shadowPresetsList;
+          if (!listEl) return;
+          const layer = getActiveMockupLayer();
+          const presets = getAllShadowPresets();
+
+          if (typeof listEl.replaceChildren === "function") {
+            listEl.replaceChildren();
+          } else {
+            listEl.innerHTML = "";
+          }
+
+          for (const preset of presets) {
+            const row = document.createElement("div");
+            row.className = `shadow-preset-row${preset.builtin ? " is-builtin" : ""}`;
+            row.setAttribute("role", "listitem");
+
+            const selBtn = document.createElement("button");
+            selBtn.type = "button";
+            selBtn.className = `shadow-preset-btn${isShadowPresetMatch(layer, preset) ? " is-active" : ""}`;
+            selBtn.setAttribute("data-shadow-preset-id", preset.id);
+
+            const dot = document.createElement("span");
+            dot.className = "shadow-preset-dot";
+            dot.style.background = preset.shadowColor;
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "layer-name-text";
+            nameSpan.textContent = preset.name;
+
+            const metaSpan = document.createElement("span");
+            metaSpan.className = "shadow-preset-meta";
+            metaSpan.textContent = `${preset.shadowOpacity}% · ${preset.shadowDistance}px · ${preset.shadowBlur}b`;
+
+            selBtn.appendChild(dot);
+            selBtn.appendChild(nameSpan);
+            selBtn.appendChild(metaSpan);
+
+            selBtn.addEventListener("click", () => {
+              const active = getActiveMockupLayer();
+              applyShadowPresetToLayer(active, preset);
+              state.viewMode = "mockup";
+              syncMockupControls();
+              renderSvg();
+            });
+
+            row.appendChild(selBtn);
+
+            if (!preset.builtin) {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "layer-ctrl-btn is-danger";
+              delBtn.textContent = "×";
+              delBtn.title = "Delete Preset";
+              delBtn.setAttribute("aria-label", `Delete ${preset.name}`);
+              delBtn.addEventListener("click", () => {
+                state.mockup.shadowPresets = (state.mockup.shadowPresets || []).filter((p) => p.id !== preset.id);
+                saveCustomShadowPresets(state.mockup.shadowPresets);
+                renderShadowPresetsList();
+              });
+              row.appendChild(delBtn);
+            }
+
+            listEl.appendChild(row);
+          }
+        }
+
+        function handleSaveShadowPreset() {
+          const layer = getActiveMockupLayer();
+          const custom = state.mockup.shadowPresets || [];
+          const rawName = el.shadowPresetName ? el.shadowPresetName.value.trim() : "";
+          const name = (rawName || `Shadow ${custom.length + 1}`).slice(0, 28);
+
+          const snapshot = {
+            shadowOpacity: Number(layer.shadowOpacity),
+            shadowSpread: Number(layer.shadowSpread),
+            shadowDistance: Number(layer.shadowDistance),
+            shadowBlur: Number(layer.shadowBlur),
+            shadowAngle: Number(layer.shadowAngle),
+            shadowColor: normalizeHex(layer.shadowColor) || "#111111"
+          };
+
+          const existing = custom.find((p) => p.name.toLowerCase() === name.toLowerCase());
+          if (existing) {
+            Object.assign(existing, snapshot, { name });
+          } else {
+            custom.push({
+              id: `custom-shadow-${Date.now()}-${nextShadowPresetSeq++}`,
+              name,
+              builtin: false,
+              ...snapshot
+            });
+          }
+
+          state.mockup.shadowPresets = custom;
+          saveCustomShadowPresets(custom);
+          if (el.shadowPresetName) el.shadowPresetName.value = "";
+          if (!layer.dropShadow) {
+            layer.dropShadow = true;
+            syncMockupControls();
+            renderSvg();
+          } else {
+            renderShadowPresetsList();
+          }
+        }
+
         function syncMockupControls() {
           const mk = state.mockup;
           const layer = getActiveMockupLayer();
@@ -5771,6 +6111,10 @@
           document.querySelectorAll("[data-shadow-color]").forEach((b) => {
             b.classList.toggle("is-active", b.dataset.shadowColor.toLowerCase() === layer.shadowColor.toLowerCase());
           });
+          if (el.applyShadowAllBtn) {
+            el.applyShadowAllBtn.classList.toggle("hidden", (mk.layers || []).length < 2);
+          }
+          renderShadowPresetsList();
         }
 
         const PANEL_STEPS = {
@@ -6751,6 +7095,7 @@
             layer.shadowOpacity = Number(e.target.value);
             el.shadowOpacityVal.textContent = `${layer.shadowOpacity}%`;
             state.viewMode = "mockup";
+            updateShadowPresetActiveHighlight();
             renderSvg();
           });
 
@@ -6759,6 +7104,7 @@
             layer.shadowSpread = Number(e.target.value);
             el.shadowSpreadVal.textContent = `${layer.shadowSpread > 0 ? "+" : ""}${layer.shadowSpread}px`;
             state.viewMode = "mockup";
+            updateShadowPresetActiveHighlight();
             renderSvg();
           });
 
@@ -6767,6 +7113,7 @@
             layer.shadowDistance = Number(e.target.value);
             el.shadowDistanceVal.textContent = `${layer.shadowDistance}px`;
             state.viewMode = "mockup";
+            updateShadowPresetActiveHighlight();
             renderSvg();
           });
 
@@ -6775,8 +7122,39 @@
             layer.shadowBlur = Number(e.target.value);
             el.shadowBlurVal.textContent = `${layer.shadowBlur}px`;
             state.viewMode = "mockup";
+            updateShadowPresetActiveHighlight();
             renderSvg();
           });
+
+          if (el.saveShadowPresetBtn) {
+            el.saveShadowPresetBtn.addEventListener("click", handleSaveShadowPreset);
+          }
+          if (el.shadowPresetName) {
+            el.shadowPresetName.addEventListener("keydown", (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleSaveShadowPreset();
+              }
+            });
+          }
+          if (el.applyShadowAllBtn) {
+            el.applyShadowAllBtn.addEventListener("click", () => {
+              const src = getActiveMockupLayer();
+              (state.mockup.layers || []).forEach((target) => {
+                if (target.id !== src.id) {
+                  target.dropShadow = src.dropShadow;
+                  target.shadowOpacity = src.shadowOpacity;
+                  target.shadowSpread = src.shadowSpread;
+                  target.shadowDistance = src.shadowDistance;
+                  target.shadowBlur = src.shadowBlur;
+                  target.shadowAngle = src.shadowAngle;
+                  target.shadowColor = src.shadowColor;
+                }
+              });
+              state.viewMode = "mockup";
+              renderSvg();
+            });
+          }
 
           el.shadowAngleSlider.addEventListener("input", (e) => {
             const layer = getActiveMockupLayer();
