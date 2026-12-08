@@ -261,7 +261,7 @@
 
       .rail-link {
         width: 100%;
-        padding: 8px 4px;
+        padding: 8px 0;
         border-bottom: 1px solid var(--rule-ink);
         display: flex;
         align-items: center;
@@ -274,17 +274,19 @@
         color: var(--ink-primary);
         text-align: left;
         white-space: nowrap;
-        transition: background-color 140ms ease, padding-left 140ms ease;
+        transition: background-color 140ms ease, padding 140ms ease;
       }
 
       .rail-link:hover {
         background: var(--bg-subtle);
+        padding-left: 4px;
+        padding-right: 4px;
       }
 
       .rail-link.is-active {
         background: var(--accent);
         padding-left: 8px;
-        padding-right: 6px;
+        padding-right: 8px;
         font-weight: 600;
       }
 
@@ -311,28 +313,28 @@
 
       .rail-switch-bar {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: 52fr 60fr 64fr;
+        gap: 1px;
         border: 1px solid var(--rule-ink);
-        background: var(--bg-panel);
+        background: var(--rule-subtle);
       }
 
       .rail-switch-btn {
         height: 30px;
         min-width: 0;
-        padding: 0 6px;
+        padding: 0 4px;
+        background: var(--bg-panel);
         font-family: var(--font-sans);
         font-size: 11px;
         font-weight: 500;
+        line-height: 1;
         color: var(--ink-secondary);
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        text-align: center;
         white-space: nowrap;
         transition: color 140ms ease, background-color 140ms ease;
-      }
-
-      .rail-switch-btn + .rail-switch-btn {
-        border-left: 1px solid var(--rule-subtle);
       }
 
       .rail-switch-btn:hover {
@@ -360,7 +362,7 @@
       }
 
       .rail-export-btn {
-        padding: 7px 2px;
+        padding: 8px 0;
         border-bottom: 1px solid var(--rule-subtle);
         display: flex;
         align-items: center;
@@ -680,9 +682,13 @@
 
       .font-slot-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 56px 28px;
+        grid-template-columns: minmax(0, 1fr) calc((100% - 2px) / 3 + 1px);
         gap: 4px;
         align-items: stretch;
+      }
+
+      .font-slot-row.is-removable {
+        grid-template-columns: minmax(0, 1fr) calc((100% - 2px) / 3 + 1px - 32px) 28px;
       }
 
       .font-slot-btn {
@@ -712,7 +718,7 @@
       .font-pool-toggle {
         width: 100%;
         height: 30px;
-        padding: 0 4px;
+        padding: 0 6px;
         border: 1px solid var(--rule-subtle);
         background: var(--bg-panel);
         font-family: var(--font-sans);
@@ -755,11 +761,6 @@
         color: var(--danger);
       }
 
-      .font-remove-spacer {
-        width: 100%;
-        height: 30px;
-      }
-
       .inline-error {
         font-family: var(--font-mono);
         font-size: 11px;
@@ -775,7 +776,8 @@
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: minmax(0, 1fr);
-        background: var(--bg-panel);
+        gap: 1px;
+        background: var(--rule-subtle);
         border: 1px solid var(--rule-ink);
       }
 
@@ -783,22 +785,20 @@
         height: 30px;
         min-width: 0;
         padding: 0 6px;
+        background: var(--bg-panel);
         font-family: var(--font-sans);
         font-size: 11px;
         font-weight: 500;
+        line-height: 1;
         color: var(--ink-secondary);
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        text-align: center;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        border-right: 1px solid var(--rule-subtle);
         transition: background-color 140ms ease, color 140ms ease;
-      }
-
-      .segmented .seg-btn:last-child {
-        border-right: none;
       }
 
       .segmented .seg-btn:hover {
@@ -994,7 +994,7 @@
       .color-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
+        gap: 4px;
       }
 
       .color-field {
@@ -1131,7 +1131,7 @@
       .mockup-color-row {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
       }
 
       .mockup-swatch-strip {
@@ -1142,21 +1142,24 @@
       }
 
       .mockup-swatch {
-        width: 22px;
-        height: 22px;
+        flex: 1;
+        height: 28px;
         border: 1px solid rgba(17, 17, 17, 0.25);
-        flex-shrink: 0;
-        transition: transform 110ms ease, border-color 120ms ease;
+        transition: border-color 120ms ease;
       }
 
       .mockup-swatch:hover {
-        transform: scale(1.06);
         border-color: var(--rule-ink);
       }
 
       .mockup-swatch.is-active {
         border: 2px solid var(--rule-ink);
         box-shadow: inset 0 0 0 1px #ffffff;
+      }
+
+      .mockup-color-row input[type="color"] {
+        width: 36px;
+        height: 28px;
       }
 
       .mockup-subpanel {
@@ -1257,13 +1260,13 @@
 
       .sticker-layer-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 24px 24px 24px 24px;
-        gap: 3px;
+        grid-template-columns: minmax(0, 1fr) 28px 28px 28px 28px;
+        gap: 4px;
         align-items: stretch;
       }
 
       .sticker-layer-row.has-paste {
-        grid-template-columns: minmax(0, 1fr) 42px 24px 24px 24px 24px;
+        grid-template-columns: minmax(0, 1fr) 44px 28px 28px 28px 28px;
       }
 
       .layer-paste-btn {
@@ -1436,7 +1439,7 @@
       /* Drop Shadow Presets */
       .shadow-preset-save-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) calc((100% - 2px) / 3 + 1px);
         gap: 4px;
         align-items: center;
       }
@@ -4127,7 +4130,7 @@
 
             const buildFontRow = ({ id, name, badge, isActive, inPool, canRemove }) => {
               const row = document.createElement("div");
-              row.className = "font-slot-row";
+              row.className = canRemove ? "font-slot-row is-removable" : "font-slot-row";
 
               const btn = document.createElement("button");
               btn.type = "button";
@@ -4207,11 +4210,6 @@
                   renderSvg();
                 });
                 row.appendChild(rmBtn);
-              } else {
-                const spacer = document.createElement("span");
-                spacer.className = "font-remove-spacer";
-                spacer.setAttribute("aria-hidden", "true");
-                row.appendChild(spacer);
               }
 
               return row;
