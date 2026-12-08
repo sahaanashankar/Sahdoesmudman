@@ -4919,10 +4919,10 @@
           const filter = createSvgEl("filter", {
             id: filterId,
             filterUnits: "userSpaceOnUse",
-            x: -360,
-            y: -360,
-            width: 1800,
-            height: 1800
+            x: -1600,
+            y: -1600,
+            width: 4280,
+            height: 4280
           });
           let shapeResult = "SourceAlpha";
           if (expandPx > 0.5) {
@@ -4995,10 +4995,10 @@
           const filter = createSvgEl("filter", {
             id: filterId,
             filterUnits: "userSpaceOnUse",
-            x: -360,
-            y: -360,
-            width: 1800,
-            height: 1800
+            x: -1600,
+            y: -1600,
+            width: 4280,
+            height: 4280
           });
           filter.appendChild(
             createSvgEl("feTurbulence", {
@@ -5049,10 +5049,10 @@
           const filter = createSvgEl("filter", {
             id: filterId,
             filterUnits: "userSpaceOnUse",
-            x: -300,
-            y: -300,
-            width: 1680,
-            height: 1680
+            x: -1600,
+            y: -1600,
+            width: 4280,
+            height: 4280
           });
           filter.appendChild(
             createSvgEl("feTurbulence", {
@@ -5089,10 +5089,10 @@
           const filter = createSvgEl("filter", {
             id: filterId,
             filterUnits: "userSpaceOnUse",
-            x: -360,
-            y: -360,
-            width: 1800,
-            height: 1800
+            x: -1600,
+            y: -1600,
+            width: 4280,
+            height: 4280
           });
           filter.appendChild(
             createSvgEl("feTurbulence", {
@@ -5680,13 +5680,13 @@
             const shapeMask = createSvgEl("mask", {
               id: `sticker-shape-mask-${sid}`,
               maskUnits: "userSpaceOnUse",
-              x: -600,
-              y: -600,
-              width: 2280,
-              height: 2280
+              x: -1600,
+              y: -1600,
+              width: 4280,
+              height: 4280
             });
             shapeMask.appendChild(
-              createSvgEl("rect", { x: -600, y: -600, width: 2280, height: 2280, fill: "#000000" })
+              createSvgEl("rect", { x: -1600, y: -1600, width: 4280, height: 4280, fill: "#000000" })
             );
             const maskInner = createSvgEl("g", {
               transform: layerTransform,
@@ -5721,10 +5721,10 @@
             const dropFilter = createSvgEl("filter", {
               id: `sticker-drop-filter-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -600,
-              y: -600,
-              width: 2280,
-              height: 2280
+              x: -1600,
+              y: -1600,
+              width: 4280,
+              height: 4280
             });
             let blurInput = "SourceAlpha";
             if (Math.abs(sSpread) > 0.1) {
@@ -5779,10 +5779,10 @@
             const flapFilter = createSvgEl("filter", {
               id: `flap-shadow-filter-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -600,
-              y: -600,
-              width: 2280,
-              height: 2280
+              x: -1600,
+              y: -1600,
+              width: 4280,
+              height: 4280
             });
             flapFilter.appendChild(
               createSvgEl("feDropShadow", {
@@ -5798,10 +5798,10 @@
             const castBlurFilter = createSvgEl("filter", {
               id: `flap-cast-blur-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -500,
-              y: -500,
-              width: 2080,
-              height: 2080
+              x: -1600,
+              y: -1600,
+              width: 4280,
+              height: 4280
             });
             castBlurFilter.appendChild(
               createSvgEl("feGaussianBlur", { stdDeviation: (10 + peelFrac * 14).toFixed(1) })
@@ -5909,10 +5909,10 @@
               if (hasTexGrain) {
                 texOverlay.appendChild(
                   createSvgEl("rect", {
-                    x: -300,
-                    y: -300,
-                    width: 1680,
-                    height: 1680,
+                    x: -1600,
+                    y: -1600,
+                    width: 4280,
+                    height: 4280,
                     fill: "#808080",
                     filter: `url(#${grainFilterId})`,
                     style: "mix-blend-mode: overlay"
@@ -5936,10 +5936,10 @@
               });
               finishWrap.appendChild(
                 createSvgEl("rect", {
-                  x: -400,
-                  y: -400,
-                  width: 1880,
-                  height: 1880,
+                  x: -1600,
+                  y: -1600,
+                  width: 4280,
+                  height: 4280,
                   fill: `url(#sticker-finish-grad-${sid})`
                 })
               );
