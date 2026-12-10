@@ -204,6 +204,42 @@
         font-weight: 500;
       }
 
+      .history-tabs {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--rule-subtle);
+        background: var(--bg-panel);
+      }
+
+      .history-tabs .seg-btn {
+        height: 26px;
+        padding: 0 10px;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-primary);
+        border-right: 1px solid var(--rule-subtle);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+      }
+
+      .history-tabs .seg-btn:last-child {
+        border-right: none;
+      }
+
+      .history-tabs .seg-btn:hover:not(:disabled) {
+        background: var(--bg-subtle);
+      }
+
+      .history-tabs .seg-btn:disabled {
+        color: var(--ink-muted);
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+
       .mutate-btn {
         height: 28px;
         padding: 0 13px;
@@ -2095,6 +2131,16 @@
               <button type="button" class="seg-btn" data-zoom="1">100%</button>
               <button type="button" class="seg-btn is-active" data-zoom="fit">Fit</button>
             </div>
+            <div class="history-tabs" role="group" aria-label="History">
+              <button id="undo-btn" type="button" class="seg-btn" title="Undo (Cmd/Ctrl+Z)" aria-label="Undo" disabled>
+                <span aria-hidden="true">↶</span>
+                <span>Undo</span>
+              </button>
+              <button id="redo-btn" type="button" class="seg-btn" title="Redo (Cmd/Ctrl+Shift+Z)" aria-label="Redo" disabled>
+                <span aria-hidden="true">↷</span>
+                <span>Redo</span>
+              </button>
+            </div>
             <button id="mutate-btn" type="button" class="mutate-btn">
               <span>Randomise</span>
               <span aria-hidden="true">→</span>
@@ -3414,6 +3460,7 @@
           lockContourColor: false,
           dieCutBorder: false,
           viewMode: "single", // "single" | "pattern" | "mockup"
+          lastFlatViewMode: "single", // "single" | "pattern"
           canvasWidth: 1080,
           canvasHeight: 1080,
           gridSize: 3, // 3 | 4 | 5
@@ -3741,6 +3788,8 @@
           exportPngBtn: document.getElementById("export-png-btn"),
           exportPngLabel: document.getElementById("export-png-label"),
           railExportPngLabel: document.getElementById("rail-export-png-label"),
+          undoBtn: document.getElementById("undo-btn"),
+          redoBtn: document.getElementById("redo-btn"),
           mutateBtn: document.getElementById("mutate-btn"),
           viewportSpec: document.getElementById("viewport-spec"),
           viewportStageWrap: document.getElementById("viewport-stage-wrap"),
@@ -5980,9 +6029,191 @@
             }
 
             updateSummaryMeta();
+            scheduleHistoryRecord();
           } catch (err) {
             showFontError(`Render error: ${err?.message || "Unexpected SVG error."}`);
           }
+        }
+
+        // =========================================================================
+        // 7B. DESIGN HISTORY ENGINE (UNDO / REDO WITH DRAG COALESCING)
+        // =========================================================================
+        const HISTORY_MAX_ENTRIES = 60;
+        const historyStack = [];
+        let historyIndex = -1;
+        let isRestoringHistory = false;
+        let isPointerDownOnControl = false;
+        let historyCommitTimer = 0;
+
+        function captureDesignSnapshot() {
+          return {
+            chars: state.chars,
+            stackMode: state.stackMode,
+            pairSpacing: state.pairSpacing,
+            activeFontId: state.activeFontId,
+            masterStep: state.masterStep,
+            slantAngle: state.slantAngle,
+            symmetry: state.symmetry,
+            offsetX: state.offsetX,
+            offsetY: state.offsetY,
+            rotation: state.rotation,
+            flipX: state.flipX,
+            flipY: state.flipY,
+            outerStroke: state.outerStroke,
+            gapStroke: state.gapStroke,
+            coreStroke: state.coreStroke,
+            strokeOffset: state.strokeOffset,
+            dieCutBorder: state.dieCutBorder,
+            dieCutWidth: state.dieCutWidth,
+            preset: state.preset,
+            bgColor: state.bgColor,
+            coreColor: state.coreColor,
+            gapColor: state.gapColor,
+            outerColor: state.outerColor,
+            stickerColor: state.stickerColor,
+            gridSize: state.gridSize,
+            tileGap: state.tileGap,
+            rowOffset: state.rowOffset,
+            canvasWidth: state.canvasWidth,
+            canvasHeight: state.canvasHeight,
+            mockup: {
+              surface: state.mockup.surface,
+              bgImageDataUrl: state.mockup.bgImageDataUrl,
+              bgImageName: state.mockup.bgImageName,
+              bgImageFit: state.mockup.bgImageFit,
+              bgImageBlur: state.mockup.bgImageBlur,
+              bgImageDim: state.mockup.bgImageDim,
+              dragMode: state.mockup.dragMode,
+              activeLayerId: state.mockup.activeLayerId,
+              layers: (state.mockup.layers || []).map((l) => ({ ...l }))
+            }
+          };
+        }
+
+        function syncHistoryUi() {
+          if (el.undoBtn) {
+            el.undoBtn.disabled = historyIndex <= 0;
+          }
+          if (el.redoBtn) {
+            el.redoBtn.disabled = historyIndex < 0 || historyIndex >= historyStack.length - 1;
+          }
+        }
+
+        function commitHistorySnapshot() {
+          if (isRestoringHistory) return;
+          if (historyCommitTimer) {
+            clearTimeout(historyCommitTimer);
+            historyCommitTimer = 0;
+          }
+          const snap = captureDesignSnapshot();
+          const json = JSON.stringify(snap);
+          if (historyIndex >= 0 && historyStack[historyIndex]?.json === json) {
+            syncHistoryUi();
+            return;
+          }
+          if (historyIndex < historyStack.length - 1) {
+            historyStack.splice(historyIndex + 1);
+          }
+          historyStack.push({ snap, json });
+          if (historyStack.length > HISTORY_MAX_ENTRIES) {
+            historyStack.shift();
+          }
+          historyIndex = historyStack.length - 1;
+          syncHistoryUi();
+        }
+
+        function scheduleHistoryRecord() {
+          if (isRestoringHistory) return;
+          if (historyCommitTimer) {
+            clearTimeout(historyCommitTimer);
+            historyCommitTimer = 0;
+          }
+          if (isPointerDownOnControl) {
+            historyCommitTimer = setTimeout(() => {
+              historyCommitTimer = 0;
+              if (!isPointerDownOnControl) {
+                commitHistorySnapshot();
+              }
+            }, 320);
+          } else {
+            commitHistorySnapshot();
+          }
+        }
+
+        function applyHistorySnapshot(snap) {
+          if (!snap) return;
+          isRestoringHistory = true;
+          try {
+            state.chars = snap.chars;
+            state.stackMode = snap.stackMode;
+            state.pairSpacing = snap.pairSpacing;
+            state.activeFontId = snap.activeFontId;
+            state.masterStep = snap.masterStep;
+            state.slantAngle = snap.slantAngle;
+            state.symmetry = snap.symmetry;
+            state.offsetX = snap.offsetX;
+            state.offsetY = snap.offsetY;
+            state.rotation = snap.rotation;
+            state.flipX = snap.flipX;
+            state.flipY = snap.flipY;
+            state.outerStroke = snap.outerStroke;
+            state.gapStroke = snap.gapStroke;
+            state.coreStroke = snap.coreStroke;
+            state.strokeOffset = snap.strokeOffset;
+            state.dieCutBorder = snap.dieCutBorder;
+            state.dieCutWidth = snap.dieCutWidth;
+            state.preset = snap.preset;
+            state.bgColor = snap.bgColor;
+            state.coreColor = snap.coreColor;
+            state.gapColor = snap.gapColor;
+            state.outerColor = snap.outerColor;
+            state.stickerColor = snap.stickerColor;
+            state.gridSize = snap.gridSize;
+            state.tileGap = snap.tileGap;
+            state.rowOffset = snap.rowOffset;
+            state.canvasWidth = snap.canvasWidth;
+            state.canvasHeight = snap.canvasHeight;
+            if (snap.mockup) {
+              state.mockup.surface = snap.mockup.surface;
+              state.mockup.bgImageDataUrl = snap.mockup.bgImageDataUrl;
+              state.mockup.bgImageName = snap.mockup.bgImageName;
+              state.mockup.bgImageFit = snap.mockup.bgImageFit;
+              state.mockup.bgImageBlur = snap.mockup.bgImageBlur;
+              state.mockup.bgImageDim = snap.mockup.bgImageDim;
+              state.mockup.dragMode = snap.mockup.dragMode;
+              state.mockup.activeLayerId = snap.mockup.activeLayerId;
+              state.mockup.layers = (snap.mockup.layers || []).map((l) => ({ ...l }));
+            }
+            if (state.aboutOpen) {
+              setAboutOpen(false);
+            }
+            syncFontUi();
+            syncAllControlsFromState();
+            lastZoomPx = 0;
+            applyZoom();
+            renderSvg();
+          } finally {
+            isRestoringHistory = false;
+            syncHistoryUi();
+          }
+        }
+
+        function undoHistory() {
+          if (historyCommitTimer) {
+            commitHistorySnapshot();
+          }
+          if (historyIndex <= 0) return;
+          historyIndex -= 1;
+          applyHistorySnapshot(historyStack[historyIndex].snap);
+        }
+
+        function redoHistory() {
+          if (historyCommitTimer) {
+            commitHistorySnapshot();
+          }
+          if (historyIndex < 0 || historyIndex >= historyStack.length - 1) return;
+          historyIndex += 1;
+          applyHistorySnapshot(historyStack[historyIndex].snap);
         }
 
         function updateSummaryMeta() {
@@ -7675,14 +7906,21 @@
                 !wasAboutOpen &&
                 !btn.classList.contains("mobile-tab-btn") &&
                 state.drawerOpen &&
-                state.activePanel === target
+                state.activePanel === target &&
+                !(target !== "mockup" && state.viewMode === "mockup") &&
+                !(target === "mockup" && state.viewMode !== "mockup")
               ) {
                 state.drawerOpen = false;
               } else {
                 state.activePanel = target;
                 state.drawerOpen = true;
                 if (target === "mockup" && state.viewMode !== "mockup") {
+                  state.lastFlatViewMode = state.viewMode;
                   state.viewMode = "mockup";
+                  syncAllControlsFromState();
+                  renderSvg();
+                } else if (target !== "mockup" && state.viewMode === "mockup") {
+                  state.viewMode = state.lastFlatViewMode || "single";
                   syncAllControlsFromState();
                   renderSvg();
                 }
@@ -8151,7 +8389,13 @@
 
           document.querySelectorAll("[data-view]").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.viewMode = btn.dataset.view;
+              const nextView = btn.dataset.view;
+              if (nextView !== "mockup") {
+                state.lastFlatViewMode = nextView;
+              } else if (state.viewMode !== "mockup") {
+                state.lastFlatViewMode = state.viewMode;
+              }
+              state.viewMode = nextView;
               if (state.aboutOpen) setAboutOpen(false);
               syncAllControlsFromState();
               renderSvg();
@@ -9136,7 +9380,52 @@
             });
           });
 
-          // Mutate & Exports
+          // Undo, Redo, Mutate & Exports
+          document.addEventListener("pointerdown", (e) => {
+            const t = e.target;
+            if (!t) return;
+            if (
+              (t.tagName === "INPUT" && (t.type === "range" || t.type === "color")) ||
+              (typeof t.closest === "function" && t.closest("#artboard-frame"))
+            ) {
+              isPointerDownOnControl = true;
+            }
+          });
+          const flushPointerHistory = () => {
+            if (isPointerDownOnControl) {
+              isPointerDownOnControl = false;
+              commitHistorySnapshot();
+            }
+          };
+          window.addEventListener("pointerup", flushPointerHistory);
+          window.addEventListener("pointercancel", flushPointerHistory);
+          document.addEventListener("change", flushPointerHistory);
+
+          if (el.undoBtn) {
+            el.undoBtn.addEventListener("click", undoHistory);
+          }
+          if (el.redoBtn) {
+            el.redoBtn.addEventListener("click", redoHistory);
+          }
+          document.addEventListener("keydown", (e) => {
+            const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+            if (tag === "INPUT" && e.target.type === "text" || tag === "TEXTAREA") return;
+            if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+              const key = e.key.toLowerCase();
+              if (key === "z") {
+                e.preventDefault();
+                if (e.shiftKey) {
+                  redoHistory();
+                } else {
+                  undoHistory();
+                }
+              } else if (key === "y") {
+                e.preventDefault();
+                redoHistory();
+              }
+            }
+          });
+
           el.mutateBtn.addEventListener("click", () => {
             if (state.aboutOpen) setAboutOpen(false);
             mutateDesign();
