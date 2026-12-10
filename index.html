@@ -663,7 +663,6 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding-top: 8px;
       }
 
       .btn-grid-3 {
@@ -2110,7 +2109,7 @@
           <div class="rail-top-group">
             <nav class="rail-nav" aria-label="Control Sections">
               <button type="button" class="rail-link is-active" data-nav-panel="font">
-                <span>Type &amp; Font</span>
+                <span>Type</span>
                 <span class="rail-arrow" aria-hidden="true">→</span>
               </button>
               <button type="button" class="rail-link" data-nav-panel="symmetry">
@@ -2182,9 +2181,9 @@
           </div>
 
           <div class="drawer-scroll">
-            <!-- PANEL 01: TYPE & FONT -->
+            <!-- PANEL 01: TYPE -->
             <section class="drawer-panel is-active" data-panel="font">
-              <h2 class="editorial-title">Type &amp; Font</h2>
+              <h2 class="editorial-title">Type</h2>
 
               <div class="control-group">
                 <label class="control-label" for="char-input">Characters (1–4 Uppercase)</label>
@@ -2220,41 +2219,19 @@
               </div>
 
               <div class="panel-section-rule">
-                <span class="control-label">Typeface (.ttf, .otf, .woff2)</span>
-                <div id="font-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload font file">
-                  <div class="dropzone-title">
-                    <span>Drop font file(s) or browse</span>
-                    <span class="mono" style="font-size: 11px">+ Load</span>
-                  </div>
-                  <span class="dropzone-sub">Variable font or multiple static masters</span>
-                  <input
-                    id="font-file-input"
-                    type="file"
-                    accept=".ttf,.otf,.woff,.woff2"
-                    multiple
-                    class="hidden"
-                  />
-                </div>
-
-                <div id="font-status-row" class="font-status-row">
-                  <span id="active-font-name" class="font-name">Mudman (Frame 2)</span>
-                  <button id="reset-builtin-font" type="button" class="font-clear-btn hidden">Reset Built-in</button>
-                </div>
-
                 <div id="font-pool-panel" class="font-pool-panel">
                   <div class="control-header">
                     <span class="control-label">Randomise Font Pool</span>
                     <span id="font-pool-summary" class="control-readout">3 active</span>
                   </div>
                   <div class="segmented" role="group" aria-label="Font Pool Quick Selection">
-                    <button type="button" class="seg-btn" id="pool-all-uploaded-btn" title="Include all Mudman masters and uploaded fonts in Randomise">All Masters</button>
+                    <button type="button" class="seg-btn" id="pool-all-uploaded-btn" title="Include all Mudman masters in Randomise">All Masters</button>
                     <button type="button" class="seg-btn" id="pool-all-fonts-btn" title="Include all fonts and Geometric fallback">All + Geometric</button>
                     <button type="button" class="seg-btn" id="pool-lock-active-btn" title="Lock Randomise to only the currently selected font">Lock Active</button>
                   </div>
                   <div id="loaded-fonts-list" class="font-list"></div>
                 </div>
 
-                <div id="font-axis-info" class="dropzone-sub hidden"></div>
                 <div id="font-error-box" class="inline-error hidden" role="alert"></div>
               </div>
 
@@ -3697,17 +3674,12 @@
           pairSpacingGroup: document.getElementById("pair-spacing-group"),
           pairSpacingSlider: document.getElementById("pair-spacing-slider"),
           pairSpacingVal: document.getElementById("pair-spacing-val"),
-          fontDropzone: document.getElementById("font-dropzone"),
-          fontFileInput: document.getElementById("font-file-input"),
-          activeFontName: document.getElementById("active-font-name"),
-          resetBuiltinBtn: document.getElementById("reset-builtin-font"),
           fontPoolPanel: document.getElementById("font-pool-panel"),
           fontPoolSummary: document.getElementById("font-pool-summary"),
           poolAllUploadedBtn: document.getElementById("pool-all-uploaded-btn"),
           poolAllFontsBtn: document.getElementById("pool-all-fonts-btn"),
           poolLockActiveBtn: document.getElementById("pool-lock-active-btn"),
           loadedFontsList: document.getElementById("loaded-fonts-list"),
-          fontAxisInfo: document.getElementById("font-axis-info"),
           fontErrorBox: document.getElementById("font-error-box"),
           slantReadout: document.getElementById("slant-readout"),
           offsetXSlider: document.getElementById("offset-x-slider"),
@@ -3975,68 +3947,6 @@
           }
         }
 
-        async function handleFontFiles(fileList) {
-          if (!fileList || fileList.length === 0) return;
-          showFontError("");
-
-          if (typeof window.opentype === "undefined") {
-            showFontError("opentype.js library could not load from CDN. Built-in Mudman vectors remain active.");
-            return;
-          }
-
-          const validExt = /\.(ttf|otf|woff|woff2)$/i;
-          const errors = [];
-
-          for (const file of Array.from(fileList)) {
-            if (!validExt.test(file.name)) {
-              errors.push(`Unsupported file "${file.name}". Use .ttf, .otf, .woff, or .woff2.`);
-              continue;
-            }
-            try {
-              const rawBuf = await file.arrayBuffer();
-              const sfntBuf = await decompressWoff2IfNeeded(rawBuf);
-              const font = window.opentype.parse(sfntBuf);
-              if (!font || !font.glyphs || font.numGlyphs === 0) {
-                throw new Error("Font contains no readable glyph outlines.");
-              }
-              const existingIdx = state.loadedFonts.findIndex((f) => f.fileName === file.name);
-              const existingFont = existingIdx >= 0 ? state.loadedFonts[existingIdx] : null;
-              const id =
-                existingFont
-                  ? existingFont.id
-                  : `font-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-              const entry = {
-                id,
-                name: getFontFamilyName(font, file.name),
-                fileName: file.name,
-                font,
-                italicAngle: font.tables?.post?.italicAngle || 0,
-                role: inferFontSlantRole(font, file.name),
-                inRandom: existingFont ? existingFont.inRandom !== false : true
-              };
-              if (existingIdx >= 0) {
-                state.loadedFonts[existingIdx] = entry;
-              } else {
-                state.loadedFonts.push(entry);
-              }
-              state.activeFontId = id;
-            } catch (err) {
-              errors.push(`Failed to parse "${file.name}": ${err?.message || "Invalid font data."}`);
-            }
-          }
-
-          if (state.loadedFonts.length > 0 && !state.fontPoolCustomized) {
-            state.builtinInRandomPool = false;
-          }
-
-          if (errors.length > 0) {
-            showFontError(errors.join(" "));
-          }
-
-          syncFontUi();
-          renderSvg();
-        }
-
         function getActiveFontEntry() {
           if (!state.activeFontId) return null;
           return state.loadedFonts.find((f) => f.id === state.activeFontId) || null;
@@ -4056,29 +3966,6 @@
         }
 
         function syncFontUi() {
-          const active = getActiveFontEntry();
-          const hasCustomUploads = state.loadedFonts.some((f) => !f.builtin);
-          if (active) {
-            el.activeFontName.textContent = active.name;
-            el.resetBuiltinBtn.classList.toggle("hidden", !hasCustomUploads);
-
-            const fvar = active.font?.tables?.fvar;
-            if (fvar && Array.isArray(fvar.axes) && fvar.axes.length > 0) {
-              const axisSummary = fvar.axes
-                .map((a) => `${a.tag}: ${a.minValue}..${a.maxValue}`)
-                .join(" · ");
-              el.fontAxisInfo.textContent = `Variable axes detected — ${axisSummary}`;
-              el.fontAxisInfo.classList.remove("hidden");
-            } else {
-              el.fontAxisInfo.textContent = "";
-              el.fontAxisInfo.classList.add("hidden");
-            }
-          } else {
-            el.activeFontName.textContent = "Mudman Geometric (Built-in)";
-            el.resetBuiltinBtn.classList.remove("hidden");
-            el.fontAxisInfo.classList.add("hidden");
-          }
-
           if (state.loadedFonts.length > 0) {
             el.fontPoolPanel.classList.remove("hidden");
             el.loadedFontsList.innerHTML = "";
@@ -6331,6 +6218,14 @@
           return min + Math.floor(Math.random() * (steps + 1)) * step;
         }
 
+        function pushRecentHistory(list, item, maxLen = 5) {
+          if (!Array.isArray(list)) return [item];
+          const next = list.filter((x) => x !== item);
+          next.push(item);
+          while (next.length > maxLen) next.shift();
+          return next;
+        }
+
         function getAvailableCharsForFont(fontEntry) {
           const base = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
           if (fontEntry && fontEntry.glyphs) {
@@ -6353,29 +6248,232 @@
           return supported.length >= 4 ? supported : base.split("");
         }
 
+        const CHAR_STRUCTURAL_FAMILIES = [
+          ["A", "K", "M", "N", "V", "W", "X", "Y", "Z", "4", "7"], // Diagonal / Angular
+          ["B", "D", "O", "P", "Q", "R", "0", "6", "8", "9"], // Counter Loops / Enclosed
+          ["C", "E", "F", "G", "S", "2", "3", "5"], // Stepped / Serpentine
+          ["H", "I", "J", "L", "T", "U", "1"] // Architectural / Linear Pillars
+        ];
+
         function pickDiverseChars(count, fontEntry, avoidCurrent) {
           const pool = getAvailableCharsForFont(fontEntry);
-          const strongBuiltIn = ["S", "M", "A", "X", "K", "Z", "Y", "O", "W", "H", "V", "8", "4", "7", "2"];
-          for (let attempt = 0; attempt < 8; attempt++) {
+          const poolSet = new Set(pool);
+          const recentChars = Array.isArray(state.recentMutationChars) ? state.recentMutationChars : [];
+          const families = CHAR_STRUCTURAL_FAMILIES
+            .map((fam) => fam.filter((ch) => poolSet.has(ch)))
+            .filter((fam) => fam.length > 0);
+
+          for (let attempt = 0; attempt < 16; attempt++) {
             const chars = [];
-            const useStrongBias = !fontEntry && Math.random() < 0.45;
-            const source = useStrongBias ? strongBuiltIn : pool;
-            while (chars.length < count) {
-              const ch = randChoice(source);
-              if (chars.length === 0 || !chars.includes(ch) || source.length <= count) {
-                chars.push(ch);
-              }
+            // Rotate across distinct structural glyph families so multi-char combinations contrast sharply
+            const famOrder = [...families].sort(() => Math.random() - 0.5);
+            for (let i = 0; i < count; i++) {
+              const fam = famOrder.length > 0 ? famOrder[i % famOrder.length] : pool;
+              const candidates = fam.filter((c) => !chars.includes(c));
+              const source = candidates.length > 0 ? candidates : pool;
+              chars.push(randChoice(source));
             }
             const candidate = chars.join("");
-            if (candidate !== avoidCurrent || pool.length <= 1) {
+            if (
+              candidate !== avoidCurrent &&
+              (!recentChars.includes(candidate) || attempt >= 10 || pool.length <= count)
+            ) {
+              state.recentMutationChars = pushRecentHistory(recentChars, candidate, 8);
               return candidate;
             }
           }
           return pool[0] || "S";
         }
 
+        function pickNextSymmetry(allowedModes) {
+          const recent = Array.isArray(state.recentSymmetries) ? state.recentSymmetries : [];
+          const last = recent[recent.length - 1] || state.symmetry;
+          const prev = recent[recent.length - 2];
+          let candidates = allowedModes.filter((m) => m !== last && m !== prev);
+          if (candidates.length === 0) {
+            candidates = allowedModes.filter((m) => m !== last);
+          }
+          if (candidates.length === 0) {
+            candidates = allowedModes;
+          }
+          const chosen = randChoice(candidates);
+          state.recentSymmetries = pushRecentHistory(recent, chosen, 3);
+          return chosen;
+        }
+
+        function pickContourRegime(preferredRegimes = null) {
+          const allRegimes = [
+            "classic_double",
+            "brutalist_monolith",
+            "razor_blueprint",
+            "wide_moat_halo",
+            "pinline_wire",
+            "solid_melded",
+            "core_silhouette"
+          ];
+          const recent = Array.isArray(state.recentContourRegimes) ? state.recentContourRegimes : [];
+          const pool = preferredRegimes && preferredRegimes.length > 0 ? preferredRegimes : allRegimes;
+          let candidates = pool.filter((r) => !recent.includes(r));
+          if (candidates.length === 0) {
+            candidates = pool.filter((r) => r !== recent[recent.length - 1]);
+          }
+          if (candidates.length === 0) {
+            candidates = pool;
+          }
+          const regime = randChoice(candidates);
+          state.recentContourRegimes = pushRecentHistory(recent, regime, 3);
+
+          let outerStroke = 56;
+          let gapStroke = 26;
+          let coreStroke = 0;
+          let strokeOffset = 0;
+          let dieCutWidth = randStep(32, 68, 2);
+
+          switch (regime) {
+            case "classic_double": {
+              outerStroke = randStep(46, 76, 2);
+              gapStroke = randStep(18, Math.max(20, outerStroke - 18), 2);
+              coreStroke = Math.random() < 0.25 ? randStep(2, 8, 2) : 0;
+              strokeOffset = randChoice([-4, 0, 0, 4, 8]);
+              dieCutWidth = randStep(34, 62, 2);
+              break;
+            }
+            case "brutalist_monolith": {
+              outerStroke = randStep(86, 134, 2);
+              gapStroke = randStep(30, 56, 2);
+              coreStroke = Math.random() < 0.5 ? randStep(4, 16, 2) : 0;
+              strokeOffset = randStep(4, 20, 2);
+              dieCutWidth = randStep(48, 86, 2);
+              break;
+            }
+            case "razor_blueprint": {
+              outerStroke = randStep(12, 28, 2);
+              gapStroke = randStep(6, Math.max(6, outerStroke - 4), 2);
+              coreStroke = Math.random() < 0.4 ? randStep(2, 6, 2) : 0;
+              strokeOffset = randStep(-8, 2, 2);
+              dieCutWidth = randStep(18, 38, 2);
+              break;
+            }
+            case "wide_moat_halo": {
+              // Wide negative-space cutout moat with an outer neon halo ring
+              gapStroke = randStep(44, 78, 2);
+              outerStroke = gapStroke + randStep(14, 34, 2);
+              coreStroke = Math.random() < 0.3 ? randStep(2, 8, 2) : 0;
+              strokeOffset = randStep(-4, 10, 2);
+              dieCutWidth = randStep(30, 58, 2);
+              break;
+            }
+            case "pinline_wire": {
+              // Razor-thin outer rim floating around a deep gap
+              gapStroke = randStep(28, 56, 2);
+              outerStroke = gapStroke + randChoice([6, 8, 10, 12]);
+              coreStroke = Math.random() < 0.45 ? randStep(4, 12, 2) : 0;
+              strokeOffset = randStep(-6, 6, 2);
+              dieCutWidth = randStep(26, 50, 2);
+              break;
+            }
+            case "solid_melded": {
+              // Zero cutout gap: outer contour directly hugs the core glyph like a bold two-tone stamp
+              outerStroke = randStep(28, 68, 2);
+              gapStroke = 0;
+              coreStroke = 0;
+              strokeOffset = randStep(-6, 12, 2);
+              dieCutWidth = randStep(32, 64, 2);
+              break;
+            }
+            case "core_silhouette": {
+              // Sculpted core expansion with minimal or zero outer contour
+              outerStroke = Math.random() < 0.5 ? 0 : randStep(10, 22, 2);
+              gapStroke = outerStroke > 0 ? randStep(4, Math.max(4, outerStroke - 4), 2) : 0;
+              coreStroke = randStep(10, 34, 2);
+              strokeOffset = randStep(-10, 8, 2);
+              dieCutWidth = randStep(36, 72, 2);
+              break;
+            }
+          }
+
+          return { regime, outerStroke, gapStroke, coreStroke, strokeOffset, dieCutWidth };
+        }
+
+        function generateRandomColorPalette() {
+          const CURATED_FOUNDRY_PALETTES = [
+            // Foundry Obsidian & Acid Lime
+            { bgColor: "#141414", gapColor: "#141414", coreColor: "#f4f3ee", outerColor: "#ccef03", stickerColor: "#f4f3ee" },
+            // Signal Vermilion & Bone
+            { bgColor: "#181311", gapColor: "#181311", coreColor: "#f4f3ee", outerColor: "#ff3b1d", stickerColor: "#f4f3ee" },
+            // Warm Editorial Paper & Espresso
+            { bgColor: "#f4f3ee", gapColor: "#f4f3ee", coreColor: "#59402c", outerColor: "#141414", stickerColor: "#ccef03" },
+            // Tri-Tone Mudman (Distinct Cream Moat between Umber & Acid Lime)
+            { bgColor: "#59402c", gapColor: "#141414", coreColor: "#f4f3ee", outerColor: "#ccef03", stickerColor: "#f4f3ee" },
+            // Cobalt Blueprint & Volt
+            { bgColor: "#0d1b2a", gapColor: "#0d1b2a", coreColor: "#ccef03", outerColor: "#38bdf8", stickerColor: "#f4f3ee" },
+            // Risograph Plum & Neon Citrus
+            { bgColor: "#241332", gapColor: "#241332", coreColor: "#f4f3ee", outerColor: "#ccef03", stickerColor: "#ff6b9d" },
+            // Industrial Chrome & Safety Orange
+            { bgColor: "#1c201e", gapColor: "#1c201e", coreColor: "#c1c1c1", outerColor: "#ff5500", stickerColor: "#f4f3ee" },
+            // Forest Moss & Chartreuse
+            { bgColor: "#132218", gapColor: "#132218", coreColor: "#e6e2d6", outerColor: "#a3e635", stickerColor: "#f4f3ee" },
+            // Hollow Blueprint Duotone (Transparent Core)
+            { bgColor: "#141414", gapColor: "#141414", coreColor: "transparent", outerColor: "#ccef03", stickerColor: "#f4f3ee" },
+            // Oxblood & Amber Gold
+            { bgColor: "#361014", gapColor: "#361014", coreColor: "#f4f3ee", outerColor: "#f59e0b", stickerColor: "#f4f3ee" }
+          ];
+
+          if (Math.random() < 0.6) {
+            const recentIdx = state.lastCuratedPaletteIdx ?? -1;
+            const indices = CURATED_FOUNDRY_PALETTES.map((_, i) => i).filter((i) => i !== recentIdx);
+            const idx = randChoice(indices);
+            state.lastCuratedPaletteIdx = idx;
+            return { ...CURATED_FOUNDRY_PALETTES[idx] };
+          }
+
+          // Procedural high-contrast harmonic palette (dark, light editorial, or tri-tone moat)
+          const h1 = Math.floor(Math.random() * 360);
+          const h2 = (h1 + 110 + Math.floor(Math.random() * 140)) % 360;
+          const h3 = (h2 + 95 + Math.floor(Math.random() * 110)) % 360;
+          const mode = randChoice(["dark_neon", "dark_tritone", "light_editorial", "hollow_blueprint"]);
+
+          if (mode === "light_editorial") {
+            const bg = hslToHex(h1, randStep(8, 24, 2), randStep(90, 96, 1));
+            return {
+              bgColor: bg,
+              gapColor: bg,
+              coreColor: hslToHex(h1, randStep(30, 65, 5), randStep(14, 26, 2)),
+              outerColor: hslToHex(h2, randStep(75, 98, 2), randStep(38, 52, 2)),
+              stickerColor: "#141414"
+            };
+          }
+          if (mode === "dark_tritone") {
+            return {
+              bgColor: hslToHex(h1, randStep(20, 50, 5), randStep(12, 22, 2)),
+              gapColor: "#141414",
+              coreColor: hslToHex(h3, randStep(15, 45, 5), randStep(82, 94, 2)),
+              outerColor: hslToHex(h2, randStep(82, 100, 2), randStep(52, 66, 2)),
+              stickerColor: "#f4f3ee"
+            };
+          }
+          if (mode === "hollow_blueprint") {
+            const bg = hslToHex(h1, randStep(24, 55, 5), randStep(12, 22, 2));
+            return {
+              bgColor: bg,
+              gapColor: bg,
+              coreColor: "transparent",
+              outerColor: hslToHex(h2, randStep(85, 100, 2), randStep(54, 68, 2)),
+              stickerColor: "#f4f3ee"
+            };
+          }
+          const bg = hslToHex(h1, randStep(22, 55, 5), randStep(11, 22, 2));
+          return {
+            bgColor: bg,
+            gapColor: bg,
+            coreColor: hslToHex(h1, randStep(8, 25, 2), randStep(78, 93, 2)),
+            outerColor: hslToHex(h2, randStep(82, 100, 2), randStep(50, 66, 2)),
+            stickerColor: "#f4f3ee"
+          };
+        }
+
         function mutateDesign() {
-          // 1. Pick font from the locked/included Font Pool (rotating across uploaded fonts)
+          // 1. Pick font from the locked/included Font Pool (rotating across enabled fonts)
           const fontPool = getRandomFontPool();
           let chosenFontSlot = fontPool[0];
           if (fontPool.length > 1) {
@@ -6385,29 +6483,29 @@
           state.activeFontId = chosenFontSlot.id;
           const activeEntry = chosenFontSlot.entry;
 
-          // 2. Choose one of 8 distinct geometric archetypes (never repeating back-to-back)
-          const archetypes = state.lockContourColor
-            ? [
-                "totem_crest",
-                "fused_monogram",
-                "mandala_pinwheel",
-                "radial_star",
-                "quad_sigil",
-                "pair_insignia"
-              ]
-            : [
-                "totem_crest",
-                "fused_monogram",
-                "mandala_pinwheel",
-                "radial_star",
-                "quad_sigil",
-                "pair_insignia",
-                "brutalist_chunk",
-                "blueprint_razor"
-              ];
-          const nextArchetypes = archetypes.filter((a) => a !== state.lastMutationArchetype);
+          // 2. Choose from 12 distinct structural archetypes with rolling 5-item history
+          const archetypes = [
+            "totem_crest",
+            "interlocking_weave",
+            "staggered_shear",
+            "fused_monogram",
+            "kaleidoscope_mandala",
+            "turbine_pinwheel",
+            "supernova_star",
+            "quad_fortress",
+            "ligature_frieze",
+            "cipher_quadtet",
+            "brutalist_chunk",
+            "blueprint_razor"
+          ];
+          const recentArch = Array.isArray(state.recentMutationArchetypes) ? state.recentMutationArchetypes : [];
+          let nextArchetypes = archetypes.filter((a) => !recentArch.includes(a));
+          if (nextArchetypes.length === 0) {
+            nextArchetypes = archetypes.filter((a) => a !== state.lastMutationArchetype);
+          }
           const archetype = randChoice(nextArchetypes);
           state.lastMutationArchetype = archetype;
+          state.recentMutationArchetypes = pushRecentHistory(recentArch, archetype, 5);
 
           let charCount = 1;
           let stackMode = "stack";
@@ -6418,117 +6516,193 @@
           let rotation = 0;
           let flipX = false;
           let flipY = false;
-          let outerStroke = 56;
-          let gapStroke = 26;
-          let coreStroke = 0;
-          let strokeOffset = 0;
+          let preferredRegimes = null;
 
           switch (archetype) {
             case "totem_crest": {
-              charCount = 1;
-              symmetry = randChoice(["vertical", "horizontal"]);
-              offsetX = symmetry === "vertical" ? randStep(-30, 130, 5) : randStep(-80, 80, 10);
-              offsetY = symmetry === "vertical" ? (Math.random() < 0.7 ? 0 : randStep(-90, 90, 10)) : randStep(-40, 130, 5);
-              rotation = randChoice([0, 90, 180, 270]);
-              flipX = Math.random() < 0.35;
-              flipY = Math.random() < 0.25;
-              outerStroke = randStep(44, 78, 2);
-              gapStroke = randStep(18, 34, 2);
+              // Heraldic bilateral emblem — can expand outward or lock tightly along the spine
+              charCount = Math.random() < 0.7 ? 1 : 2;
+              stackMode = "stack";
+              symmetry = pickNextSymmetry(["vertical", "horizontal"]);
+              if (symmetry === "vertical") {
+                offsetX = randChoice([randStep(-110, -20, 5), randStep(35, 165, 5)]);
+                offsetY = Math.random() < 0.55 ? 0 : randStep(-125, 125, 5);
+              } else {
+                offsetX = Math.random() < 0.55 ? 0 : randStep(-125, 125, 5);
+                offsetY = randChoice([randStep(-110, -20, 5), randStep(35, 165, 5)]);
+              }
+              rotation = randChoice([0, 45, 90, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.45;
+              flipY = Math.random() < 0.35;
+              preferredRegimes = ["classic_double", "wide_moat_halo", "solid_melded"];
+              break;
+            }
+            case "interlocking_weave": {
+              // Negative cross-axis offsets so reflected glyphs weave through the centre origin
+              charCount = randChoice([1, 2, 2]);
+              stackMode = "stack";
+              symmetry = pickNextSymmetry(["vertical", "horizontal", "quad"]);
+              offsetX = randStep(-155, -25, 5);
+              offsetY = symmetry === "vertical" ? randStep(-110, 110, 5) : randStep(-155, -25, 5);
+              rotation = randChoice([0, 30, 45, 60, 90, 120, 135, 180, 270]);
+              flipX = Math.random() < 0.5;
+              flipY = Math.random() < 0.5;
+              preferredRegimes = ["classic_double", "pinline_wire", "wide_moat_halo"];
+              break;
+            }
+            case "staggered_shear": {
+              // Diagonal step-staggered mirror (non-zero X and Y in vertical/horizontal mirror)
+              charCount = randChoice([1, 1, 2]);
+              stackMode = "stack";
+              symmetry = pickNextSymmetry(["vertical", "horizontal"]);
+              offsetX = randChoice([randStep(-140, -35, 5), randStep(35, 145, 5)]);
+              offsetY = randChoice([randStep(-150, -45, 5), randStep(45, 150, 5)]);
+              rotation = randChoice([0, 15, 30, 45, 90, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.45;
+              flipY = Math.random() < 0.45;
+              preferredRegimes = ["classic_double", "solid_melded", "core_silhouette"];
               break;
             }
             case "fused_monogram": {
-              charCount = Math.random() < 0.65 ? 2 : 3;
+              // Multi-letter overlaid cypher
+              charCount = randChoice([2, 2, 3]);
               stackMode = "stack";
-              symmetry = randChoice(["vertical", "quad", "horizontal"]);
-              offsetX = randStep(30, 145, 5);
-              offsetY = Math.random() < 0.5 ? 0 : randStep(-65, 65, 5);
-              rotation = randChoice([0, 45, 90, 135, 180, 270]);
-              flipX = Math.random() < 0.4;
-              flipY = Math.random() < 0.35;
-              outerStroke = randStep(36, 68, 2);
-              gapStroke = randStep(16, 30, 2);
+              symmetry = pickNextSymmetry(["vertical", "quad", "horizontal"]);
+              offsetX = randChoice([randStep(-85, -15, 5), randStep(20, 155, 5)]);
+              offsetY = randChoice([0, randStep(-95, -20, 5), randStep(25, 115, 5)]);
+              rotation = randChoice([0, 30, 45, 60, 90, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.45;
+              flipY = Math.random() < 0.4;
+              preferredRegimes = ["classic_double", "wide_moat_halo", "pinline_wire"];
               break;
             }
-            case "mandala_pinwheel": {
-              charCount = Math.random() < 0.7 ? 1 : 2;
-              stackMode = "stack";
-              symmetry = "mandala4";
-              offsetX = randStep(15, 125, 5);
-              offsetY = randStep(-60, 60, 5);
-              rotation = randChoice([0, 15, 30, 45, 90, 135, 180, 225, 270, 315]);
-              flipX = Math.random() < 0.35;
-              flipY = Math.random() < 0.35;
-              outerStroke = randStep(30, 60, 2);
-              gapStroke = randStep(14, 28, 2);
+            case "kaleidoscope_mandala": {
+              // 4-way rotational mandala with expanded or inverted radial reach
+              charCount = randChoice([1, 2, 2, 3]);
+              stackMode = charCount > 1 && Math.random() < 0.35 ? "pair" : "stack";
+              pairSpacing = randStep(-80, 70, 10);
+              symmetry = pickNextSymmetry(["mandala4"]);
+              offsetX = randChoice([randStep(-125, -20, 5), randStep(25, 155, 5)]);
+              offsetY = randStep(-110, 110, 5);
+              rotation = randChoice([0, 15, 30, 45, 60, 75, 90, 120, 135, 150, 180, 210, 225, 270, 300, 315]);
+              flipX = Math.random() < 0.45;
+              flipY = Math.random() < 0.45;
+              preferredRegimes = ["classic_double", "pinline_wire", "solid_melded"];
               break;
             }
-            case "radial_star": {
-              charCount = 1;
-              symmetry = "star8";
-              offsetX = randStep(30, 135, 5);
-              offsetY = randStep(-35, 35, 5);
-              rotation = randChoice([0, 22, 45, 90, 135, 180, 225]);
-              flipX = Math.random() < 0.3;
-              outerStroke = randStep(24, 52, 2);
-              gapStroke = randStep(12, 24, 2);
+            case "turbine_pinwheel": {
+              // Tangential swirl: high Y offset with tight X offset in mandala4 or star8
+              charCount = randChoice([1, 1, 2]);
+              stackMode = "stack";
+              symmetry = pickNextSymmetry(["mandala4", "star8"]);
+              offsetX = randStep(-45, 45, 5);
+              offsetY = randChoice([randStep(-165, -65, 5), randStep(65, 165, 5)]);
+              rotation = randChoice([0, 22, 30, 45, 60, 75, 105, 120, 135, 165, 180, 225, 270, 315, 330]);
+              flipX = Math.random() < 0.5;
+              flipY = Math.random() < 0.5;
+              preferredRegimes = ["classic_double", "razor_blueprint", "pinline_wire", "wide_moat_halo"];
               break;
             }
-            case "quad_sigil": {
-              charCount = Math.random() < 0.55 ? 1 : 2;
+            case "supernova_star": {
+              // 8-point radial burst: either tight imploded core or wide corona ring
+              charCount = Math.random() < 0.65 ? 1 : 2;
               stackMode = "stack";
-              symmetry = "quad";
-              offsetX = Math.random() < 0.25 ? randStep(-55, -15, 5) : randStep(35, 145, 5);
-              offsetY = Math.random() < 0.25 ? randStep(-55, -15, 5) : randStep(25, 140, 5);
-              rotation = randChoice([0, 45, 90, 135, 180]);
+              symmetry = pickNextSymmetry(["star8"]);
+              const ringMode = randChoice(["tight_core", "medium_star", "wide_corona"]);
+              if (ringMode === "tight_core") {
+                offsetX = randStep(-85, -20, 5);
+                offsetY = randStep(-60, 60, 5);
+              } else if (ringMode === "wide_corona") {
+                offsetX = randStep(115, 185, 5);
+                offsetY = randStep(-75, 75, 5);
+              } else {
+                offsetX = randStep(35, 110, 5);
+                offsetY = randStep(-85, 85, 5);
+              }
+              rotation = randChoice([0, 15, 22, 30, 45, 67, 90, 112, 135, 157, 180, 202, 225, 270, 315]);
               flipX = Math.random() < 0.4;
               flipY = Math.random() < 0.4;
-              outerStroke = randStep(34, 68, 2);
-              gapStroke = randStep(16, 30, 2);
-              coreStroke = Math.random() < 0.3 ? randStep(4, 14, 2) : 0;
+              preferredRegimes = ["razor_blueprint", "pinline_wire", "classic_double", "solid_melded"];
               break;
             }
-            case "pair_insignia": {
-              charCount = Math.random() < 0.65 ? 2 : 3;
+            case "quad_fortress": {
+              // 4-way quadrant mirror with distinct aspect proportions (wide shield, tall tower, or inverted cross)
+              charCount = randChoice([1, 2, 2, 3]);
+              stackMode = "stack";
+              symmetry = pickNextSymmetry(["quad"]);
+              const aspect = randChoice(["wide_shield", "tall_pillar", "inverted_cross", "balanced_frame"]);
+              if (aspect === "wide_shield") {
+                offsetX = randStep(95, 180, 5);
+                offsetY = randStep(-35, 45, 5);
+              } else if (aspect === "tall_pillar") {
+                offsetX = randStep(-35, 45, 5);
+                offsetY = randStep(95, 180, 5);
+              } else if (aspect === "inverted_cross") {
+                offsetX = randStep(-130, -25, 5);
+                offsetY = randStep(40, 150, 5);
+              } else {
+                offsetX = randStep(45, 135, 5);
+                offsetY = randStep(45, 135, 5);
+              }
+              rotation = randChoice([0, 30, 45, 60, 90, 120, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.45;
+              flipY = Math.random() < 0.45;
+              preferredRegimes = ["classic_double", "wide_moat_halo", "brutalist_monolith", "solid_melded"];
+              break;
+            }
+            case "ligature_frieze": {
+              // Horizontal Pair mode with either negative interlocking ligature kerning or architectural spacing
+              charCount = randChoice([2, 2, 3, 4]);
               stackMode = "pair";
-              pairSpacing = randStep(-60, 120, 10);
-              symmetry = randChoice(["vertical", "horizontal", "quad"]);
-              offsetX = symmetry === "vertical" ? randStep(0, 110, 5) : randStep(-60, 60, 10);
-              offsetY = symmetry === "horizontal" ? randStep(20, 110, 5) : randChoice([0, -70, 70]);
-              rotation = randChoice([0, 90, 180, 270]);
-              flipX = Math.random() < 0.25;
-              flipY = Math.random() < 0.2;
-              outerStroke = randStep(36, 66, 2);
-              gapStroke = randStep(16, 30, 2);
+              pairSpacing = randChoice([randStep(-130, -30, 10), randStep(-10, 40, 10), randStep(60, 170, 10)]);
+              symmetry = pickNextSymmetry(["horizontal", "vertical", "quad"]);
+              offsetX = symmetry === "vertical" ? randStep(-60, 120, 5) : randStep(-95, 95, 5);
+              offsetY = symmetry === "horizontal" ? randChoice([randStep(-110, -25, 5), randStep(30, 140, 5)]) : randStep(-95, 95, 5);
+              rotation = randChoice([0, 45, 90, 135, 180, 270, 315]);
+              flipX = Math.random() < 0.35;
+              flipY = Math.random() < 0.35;
+              preferredRegimes = ["classic_double", "solid_melded", "pinline_wire"];
+              break;
+            }
+            case "cipher_quadtet": {
+              // Dense 3–4 character typographic seal
+              charCount = randChoice([3, 3, 4]);
+              stackMode = Math.random() < 0.55 ? "pair" : "stack";
+              pairSpacing = randStep(-110, 60, 10);
+              symmetry = pickNextSymmetry(["quad", "mandala4", "vertical", "horizontal"]);
+              offsetX = randChoice([randStep(-115, -20, 5), randStep(30, 160, 5)]);
+              offsetY = randChoice([randStep(-115, -20, 5), randStep(25, 150, 5)]);
+              rotation = randChoice([0, 30, 45, 90, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.4;
+              flipY = Math.random() < 0.4;
+              preferredRegimes = ["razor_blueprint", "pinline_wire", "classic_double"];
               break;
             }
             case "brutalist_chunk": {
-              charCount = Math.random() < 0.65 ? 1 : 2;
+              // Heavy architectural slab stamp
+              charCount = randChoice([1, 1, 2]);
               stackMode = "stack";
-              symmetry = randChoice(["vertical", "quad", "mandala4"]);
-              offsetX = randStep(25, 130, 5);
-              offsetY = symmetry === "vertical" ? 0 : randStep(-40, 90, 5);
-              rotation = randChoice([0, 45, 90, 180]);
-              flipX = Math.random() < 0.3;
-              outerStroke = randStep(84, 126, 2);
-              gapStroke = randStep(32, 54, 2);
-              coreStroke = Math.random() < 0.4 ? randStep(4, 14, 2) : 0;
-              strokeOffset = randStep(4, 16, 2);
+              symmetry = pickNextSymmetry(["vertical", "horizontal", "quad", "mandala4"]);
+              offsetX = randChoice([randStep(-95, -20, 5), randStep(30, 150, 5)]);
+              offsetY = randStep(-90, 110, 5);
+              rotation = randChoice([0, 45, 90, 135, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.4;
+              flipY = Math.random() < 0.4;
+              preferredRegimes = ["brutalist_monolith", "wide_moat_halo", "core_silhouette"];
               break;
             }
             case "blueprint_razor": {
-              charCount = randChoice([1, 2, 3]);
-              stackMode = charCount > 1 && Math.random() < 0.4 ? "pair" : "stack";
-              pairSpacing = randStep(-20, 100, 10);
-              symmetry = randChoice(["quad", "mandala4", "star8", "vertical"]);
-              offsetX = randStep(20, 135, 5);
-              offsetY = symmetry === "vertical" ? randStep(-60, 60, 5) : randStep(-40, 100, 5);
-              rotation = randChoice([0, 30, 45, 90, 135, 180]);
-              flipX = Math.random() < 0.3;
-              flipY = Math.random() < 0.3;
-              outerStroke = randStep(16, 32, 2);
-              gapStroke = randStep(8, 14, 2);
-              coreStroke = Math.random() < 0.35 ? randStep(2, 8, 2) : 0;
-              strokeOffset = randStep(-6, 0, 2);
+              // Fine technical schematic geometry
+              charCount = randChoice([1, 2, 3, 4]);
+              stackMode = charCount > 1 && Math.random() < 0.45 ? "pair" : "stack";
+              pairSpacing = randStep(-70, 110, 10);
+              symmetry = pickNextSymmetry(["star8", "mandala4", "quad", "vertical"]);
+              offsetX = randChoice([randStep(-110, -20, 5), randStep(25, 160, 5)]);
+              offsetY = randStep(-105, 120, 5);
+              rotation = randChoice([0, 15, 30, 45, 60, 90, 120, 135, 150, 180, 225, 270, 315]);
+              flipX = Math.random() < 0.4;
+              flipY = Math.random() < 0.4;
+              preferredRegimes = ["razor_blueprint", "pinline_wire"];
               break;
             }
           }
@@ -6540,7 +6714,7 @@
             masterStep = activeEntry.role;
             slantAngle = 0;
           } else {
-            slantAngle = randChoice([-17, 0, 0, 17]);
+            slantAngle = randChoice([-17, 0, 17]);
             masterStep = slantAngle < 0 ? "backward" : slantAngle > 0 ? "forward" : "upright";
           }
 
@@ -6553,20 +6727,42 @@
           state.rotation = rotation;
           state.flipX = flipX;
           state.flipY = flipY;
-          if (!state.lockContourColor) {
-            state.outerStroke = outerStroke;
-            state.gapStroke = gapStroke;
-            state.coreStroke = coreStroke;
-            state.strokeOffset = strokeOffset;
-          }
           state.slantAngle = slantAngle;
           state.masterStep = masterStep;
 
-          // Vary pattern repeat settings when inspecting pattern view
+          // 4. Contour regime & palette variety when Contour & Colour is unlocked
+          if (!state.lockContourColor) {
+            const contour = pickContourRegime(preferredRegimes);
+            state.outerStroke = contour.outerStroke;
+            state.gapStroke = contour.gapStroke;
+            state.coreStroke = contour.coreStroke;
+            state.strokeOffset = contour.strokeOffset;
+            state.dieCutWidth = contour.dieCutWidth;
+
+            // If using built-in brand presets (not a custom user palette), occasionally cycle across the 3 Mudman presets
+            if (state.preset !== "custom" && Math.random() < 0.45) {
+              const presetKeys = Object.keys(COLOR_PRESETS).filter((k) => k !== state.preset);
+              const nextPresetKey =
+                contour.regime === "razor_blueprint" && COLOR_PRESETS.blueprint && state.preset !== "blueprint"
+                  ? "blueprint"
+                  : randChoice(presetKeys);
+              const p = COLOR_PRESETS[nextPresetKey];
+              if (p) {
+                state.preset = nextPresetKey;
+                state.bgColor = p.bgColor;
+                state.coreColor = p.coreColor;
+                state.gapColor = p.gapColor;
+                state.outerColor = p.outerColor;
+                if (p.stickerColor) state.stickerColor = p.stickerColor;
+              }
+            }
+          }
+
+          // 5. Vary pattern repeat settings when inspecting pattern view
           if (state.viewMode === "pattern") {
-            state.gridSize = randChoice([3, 4, 5]);
-            state.tileGap = randStep(-20, 64, 4);
-            state.rowOffset = randChoice([0, 25, 50, 75]);
+            state.gridSize = randChoice([2, 3, 4, 5, 6]);
+            state.tileGap = randChoice([randStep(-44, -8, 4), randStep(0, 72, 4)]);
+            state.rowOffset = randChoice([0, 25, 33, 50, 66, 75]);
           }
 
           syncFontUi();
@@ -7557,44 +7753,7 @@
             });
           });
 
-          // Font Dropzone & Picker
-          el.fontDropzone.addEventListener("click", () => el.fontFileInput.click());
-          el.fontDropzone.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              el.fontFileInput.click();
-            }
-          });
-          el.fontFileInput.addEventListener("change", (e) => {
-            handleFontFiles(e.target.files);
-            e.target.value = "";
-          });
-          el.fontDropzone.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            el.fontDropzone.classList.add("is-dragover");
-          });
-          el.fontDropzone.addEventListener("dragleave", () => {
-            el.fontDropzone.classList.remove("is-dragover");
-          });
-          el.fontDropzone.addEventListener("drop", (e) => {
-            e.preventDefault();
-            el.fontDropzone.classList.remove("is-dragover");
-            handleFontFiles(e.dataTransfer.files);
-          });
-          el.resetBuiltinBtn.addEventListener("click", () => {
-            state.loadedFonts = createDefaultMudmanFonts();
-            state.activeFontId = "mudman-frame-2";
-            state.masterStep = "upright";
-            state.slantAngle = 0;
-            state.builtinInRandomPool = false;
-            state.fontPoolCustomized = false;
-            state.fontPoolPreset = "allUploaded";
-            showFontError("");
-            syncSlantButtons();
-            syncFontUi();
-            renderSvg();
-          });
-
+          // Font Pool Presets
           el.poolAllUploadedBtn.addEventListener("click", () => {
             state.fontPoolCustomized = true;
             state.fontPoolPreset = "allUploaded";
@@ -7953,12 +8112,12 @@
 
           el.randomPaletteBtn.addEventListener("click", () => {
             if (state.lockContourColor) return;
-            const h1 = Math.floor(Math.random() * 360);
-            const h2 = (h1 + 120 + Math.floor(Math.random() * 120)) % 360;
-            state.bgColor = hslToHex(h1, 25 + Math.floor(Math.random() * 40), 14 + Math.floor(Math.random() * 18));
-            state.gapColor = state.bgColor;
-            state.coreColor = hslToHex(h1, 10 + Math.floor(Math.random() * 20), 78 + Math.floor(Math.random() * 16));
-            state.outerColor = hslToHex(h2, 80 + Math.floor(Math.random() * 20), 50 + Math.floor(Math.random() * 18));
+            const pal = generateRandomColorPalette();
+            state.bgColor = pal.bgColor;
+            state.gapColor = pal.gapColor;
+            state.coreColor = pal.coreColor;
+            state.outerColor = pal.outerColor;
+            if (pal.stickerColor) state.stickerColor = pal.stickerColor;
             state.preset = "custom";
             syncColorInputs();
             renderSvg();
