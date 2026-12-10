@@ -2410,7 +2410,6 @@
                   </div>
                   <div class="segmented" role="group" aria-label="Font Pool Quick Selection">
                     <button type="button" class="seg-btn" id="pool-all-uploaded-btn" title="Include all Mudman masters in Randomise">All Masters</button>
-                    <button type="button" class="seg-btn" id="pool-all-fonts-btn" title="Include all fonts and Geometric fallback">All + Geometric</button>
                     <button type="button" class="seg-btn" id="pool-lock-active-btn" title="Lock Randomise to only the currently selected font">Lock Active</button>
                   </div>
                   <div id="loaded-fonts-list" class="font-list"></div>
@@ -3862,7 +3861,6 @@
           fontPoolPanel: document.getElementById("font-pool-panel"),
           fontPoolSummary: document.getElementById("font-pool-summary"),
           poolAllUploadedBtn: document.getElementById("pool-all-uploaded-btn"),
-          poolAllFontsBtn: document.getElementById("pool-all-fonts-btn"),
           poolLockActiveBtn: document.getElementById("pool-lock-active-btn"),
           loadedFontsList: document.getElementById("loaded-fonts-list"),
           fontErrorBox: document.getElementById("font-error-box"),
@@ -4143,11 +4141,9 @@
           const pool = state.loadedFonts
             .filter((f) => f.inRandom !== false)
             .map((f) => ({ id: f.id, entry: f }));
-          if (state.builtinInRandomPool || state.loadedFonts.length === 0) {
-            pool.push({ id: null, entry: null });
-          }
           if (pool.length === 0) {
-            pool.push({ id: state.activeFontId, entry: getActiveFontEntry() });
+            const activeEntry = getActiveFontEntry() || state.loadedFonts[0] || null;
+            pool.push({ id: activeEntry ? activeEntry.id : state.activeFontId, entry: activeEntry });
           }
           return pool;
         }
@@ -4158,34 +4154,27 @@
             el.loadedFontsList.innerHTML = "";
 
             const enabledUploaded = state.loadedFonts.filter((f) => f.inRandom !== false);
-            const totalEnabledCount = enabledUploaded.length + (state.builtinInRandomPool ? 1 : 0);
+            const totalEnabledCount = enabledUploaded.length;
 
             if (totalEnabledCount === 1) {
-              const lockedName = state.builtinInRandomPool
-                ? "Mudman Geometric"
-                : enabledUploaded[0]?.name || "Active";
+              const lockedName = enabledUploaded[0]?.name || "Active";
               el.fontPoolSummary.textContent = `Locked: ${lockedName}`;
             } else if (totalEnabledCount === 0) {
               el.fontPoolSummary.textContent = "Locked: Active Only";
-            } else if (!state.builtinInRandomPool && enabledUploaded.length === state.loadedFonts.length) {
+            } else if (enabledUploaded.length === state.loadedFonts.length) {
               el.fontPoolSummary.textContent = `All Masters (${enabledUploaded.length})`;
             } else {
               el.fontPoolSummary.textContent = `Pool: ${totalEnabledCount} fonts`;
             }
 
-            const rawAllUploaded =
-              !state.builtinInRandomPool && enabledUploaded.length === state.loadedFonts.length;
-            const rawAllFonts =
-              state.builtinInRandomPool && enabledUploaded.length === state.loadedFonts.length;
+            const rawAllUploaded = enabledUploaded.length === state.loadedFonts.length;
             const rawLockActive =
               totalEnabledCount === 1 &&
-              ((state.activeFontId === null && state.builtinInRandomPool) ||
-                (state.activeFontId !== null && enabledUploaded[0]?.id === state.activeFontId));
+              state.activeFontId !== null &&
+              enabledUploaded[0]?.id === state.activeFontId;
 
             let activePoolKey = null;
-            if (rawAllFonts) {
-              activePoolKey = "allFonts";
-            } else if (rawAllUploaded && rawLockActive) {
+            if (rawAllUploaded && rawLockActive) {
               activePoolKey = state.fontPoolPreset === "lockActive" ? "lockActive" : "allUploaded";
             } else if (rawLockActive) {
               activePoolKey = "lockActive";
@@ -4194,7 +4183,6 @@
             }
 
             el.poolAllUploadedBtn.classList.toggle("is-active", activePoolKey === "allUploaded");
-            el.poolAllFontsBtn.classList.toggle("is-active", activePoolKey === "allFonts");
             el.poolLockActiveBtn.classList.toggle("is-active", activePoolKey === "lockActive");
 
             const buildFontRow = ({ id, name, badge, isActive, inPool, canRemove }) => {
@@ -4220,14 +4208,10 @@
 
               btn.addEventListener("click", () => {
                 state.activeFontId = id;
-                if (id === null) {
-                  state.masterStep = state.slantAngle < 0 ? "backward" : state.slantAngle > 0 ? "forward" : "upright";
-                } else {
-                  const target = state.loadedFonts.find((f) => f.id === id);
-                  if (target) {
-                    state.masterStep = target.role;
-                    state.slantAngle = 0;
-                  }
+                const target = state.loadedFonts.find((f) => f.id === id);
+                if (target) {
+                  state.masterStep = target.role;
+                  state.slantAngle = 0;
                 }
                 syncSlantButtons();
                 syncFontUi();
@@ -4245,13 +4229,9 @@
                 e.stopPropagation();
                 state.fontPoolCustomized = true;
                 state.fontPoolPreset = "custom";
-                if (id === null) {
-                  state.builtinInRandomPool = !state.builtinInRandomPool;
-                } else {
-                  const target = state.loadedFonts.find((f) => f.id === id);
-                  if (target) {
-                    target.inRandom = target.inRandom === false;
-                  }
+                const target = state.loadedFonts.find((f) => f.id === id);
+                if (target) {
+                  target.inRandom = target.inRandom === false;
                 }
                 syncFontUi();
               });
@@ -4275,11 +4255,6 @@
                       state.slantAngle = 0;
                     }
                   }
-                  if (state.loadedFonts.length === 0) {
-                    state.builtinInRandomPool = true;
-                    state.fontPoolCustomized = false;
-                    state.fontPoolPreset = "allUploaded";
-                  }
                   syncSlantButtons();
                   syncFontUi();
                   renderSvg();
@@ -4302,17 +4277,6 @@
                 })
               );
             }
-
-            el.loadedFontsList.appendChild(
-              buildFontRow({
-                id: null,
-                name: "Mudman Geometric",
-                badge: "Built-in",
-                isActive: state.activeFontId === null,
-                inPool: state.builtinInRandomPool,
-                canRemove: false
-              })
-            );
           } else {
             el.fontPoolPanel.classList.add("hidden");
             el.loadedFontsList.innerHTML = "";
@@ -8192,30 +8156,13 @@
             syncFontUi();
           });
 
-          el.poolAllFontsBtn.addEventListener("click", () => {
-            state.fontPoolCustomized = true;
-            state.fontPoolPreset = "allFonts";
-            state.builtinInRandomPool = true;
-            state.loadedFonts.forEach((f) => {
-              f.inRandom = true;
-            });
-            syncFontUi();
-          });
-
           el.poolLockActiveBtn.addEventListener("click", () => {
             state.fontPoolCustomized = true;
             state.fontPoolPreset = "lockActive";
-            if (state.activeFontId === null) {
-              state.builtinInRandomPool = true;
-              state.loadedFonts.forEach((f) => {
-                f.inRandom = false;
-              });
-            } else {
-              state.builtinInRandomPool = false;
-              state.loadedFonts.forEach((f) => {
-                f.inRandom = f.id === state.activeFontId;
-              });
-            }
+            state.builtinInRandomPool = false;
+            state.loadedFonts.forEach((f) => {
+              f.inRandom = f.id === state.activeFontId;
+            });
             syncFontUi();
           });
 
