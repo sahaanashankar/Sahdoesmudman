@@ -50,6 +50,8 @@
       body {
         margin: 0;
         padding: 0;
+        width: 100%;
+        max-width: 100%;
         height: 100%;
         background-color: var(--bg-canvas);
         color: var(--ink-primary);
@@ -58,6 +60,7 @@
         line-height: 1.4;
         -webkit-font-smoothing: antialiased;
         overflow: hidden;
+        overscroll-behavior: none;
       }
 
       button,
@@ -2133,6 +2136,8 @@
           flex: 1;
           min-height: 0;
           overflow-y: auto;
+          overflow-x: hidden;
+          overscroll-behavior-y: contain;
           -webkit-overflow-scrolling: touch;
           padding: 14px 16px 24px;
         }
@@ -2154,6 +2159,7 @@
         }
         input[type="range"] {
           margin: 10px 0;
+          touch-action: pan-y;
         }
         input[type="range"]::-webkit-slider-thumb {
           width: 16px;
@@ -2168,6 +2174,10 @@
         .dim-num-input,
         #shadow-preset-name-input {
           font-size: 16px;
+        }
+        .about-view {
+          overscroll-behavior-y: contain;
+          -webkit-overflow-scrolling: touch;
         }
         .about-topbar {
           padding: 10px 18px;
@@ -2189,8 +2199,9 @@
         }
       }
 
-      @media (max-width: 640px) {
-        .topbar-meta-group {
+      @media (max-width: 768px) {
+        .topbar-meta-group,
+        .zoom-tabs {
           display: none;
         }
         .topbar-main {
@@ -2200,26 +2211,27 @@
         .topbar-actions {
           gap: 6px;
         }
-        .zoom-tabs .seg-btn {
-          padding: 0 7px;
-          font-size: 10px;
-        }
         .history-tabs .seg-btn {
-          padding: 0 9px;
+          padding: 0 10px;
           font-size: 13px;
         }
         .history-tabs .history-label {
           display: none;
         }
         .mutate-btn {
-          padding: 0 10px;
+          padding: 0 11px;
           font-size: 11px;
         }
       }
 
-      @media (max-width: 420px) {
-        .zoom-tabs {
-          display: none;
+      @media (max-width: 640px) {
+        .about-display-h1,
+        .about-display-h2 {
+          font-size: clamp(32px, 8.5vw, 44px);
+        }
+        .about-lead {
+          font-size: 15px;
+          line-height: 1.42;
         }
       }
     </style>
@@ -6377,7 +6389,7 @@
 
           let pxW;
           let pxH;
-          if (state.zoom === "fit" || window.innerWidth <= 420) {
+          if (state.zoom === "fit" || window.innerWidth <= 768) {
             const maxEdge = 780;
             const fitScale = Math.min(availW / m.w, availH / m.h, maxEdge / Math.max(m.w, m.h));
             pxW = Math.max(60, Math.round(m.w * fitScale));
