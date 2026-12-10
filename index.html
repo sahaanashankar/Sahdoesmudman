@@ -1215,6 +1215,9 @@
       .artboard-frame.is-mockup-interactive {
         cursor: grab;
         touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
       }
 
       .artboard-frame.is-mockup-interactive:active {
@@ -2174,6 +2177,15 @@
         .dim-num-input,
         #shadow-preset-name-input {
           font-size: 16px;
+        }
+        .peel-dir-pad {
+          grid-template-columns: repeat(3, 30px);
+          grid-template-rows: repeat(3, 30px);
+        }
+        .peel-dir-btn {
+          width: 30px;
+          height: 30px;
+          font-size: 12px;
         }
         .about-view {
           overscroll-behavior-y: contain;
@@ -5601,17 +5613,23 @@
               defs.appendChild(buildStickerEdgeDistressFilter(edgeFilterId, layer.texEdgeWear, layer.texScale, layer.texSeed));
             }
 
-            // Per-layer Sticker Silhouette Mask (world coordinates)
+            // Per-layer Sticker Silhouette Mask & Tight Filter Bounds (world coordinates, <2048px for mobile WebKit GPU tiles)
+            const fHalf = Math.min(980, Math.round(640 * Math.max(0.85, lScale) + Math.max(24, layer.shadowDistance ?? 22)));
+            const fBoxX = Math.round(worldCx - fHalf);
+            const fBoxY = Math.round(worldCy - fHalf);
+            const fBoxW = fHalf * 2;
+            const fBoxH = fHalf * 2;
+
             const shapeMask = createSvgEl("mask", {
               id: `sticker-shape-mask-${sid}`,
               maskUnits: "userSpaceOnUse",
-              x: -1600,
-              y: -1600,
-              width: 4280,
-              height: 4280
+              x: fBoxX,
+              y: fBoxY,
+              width: fBoxW,
+              height: fBoxH
             });
             shapeMask.appendChild(
-              createSvgEl("rect", { x: -1600, y: -1600, width: 4280, height: 4280, fill: "#000000" })
+              createSvgEl("rect", { x: fBoxX, y: fBoxY, width: fBoxW, height: fBoxH, fill: "#000000" })
             );
             const maskInner = createSvgEl("g", {
               transform: layerTransform,
@@ -5646,10 +5664,10 @@
             const dropFilter = createSvgEl("filter", {
               id: `sticker-drop-filter-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -1600,
-              y: -1600,
-              width: 4280,
-              height: 4280
+              x: fBoxX,
+              y: fBoxY,
+              width: fBoxW,
+              height: fBoxH
             });
             let blurInput = "SourceAlpha";
             if (Math.abs(sSpread) > 0.1) {
@@ -5704,29 +5722,54 @@
             const flapFilter = createSvgEl("filter", {
               id: `flap-shadow-filter-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -1600,
-              y: -1600,
-              width: 4280,
-              height: 4280
+              x: fBoxX,
+              y: fBoxY,
+              width: fBoxW,
+              height: fBoxH
             });
             flapFilter.appendChild(
-              createSvgEl("feDropShadow", {
-                dx: (Math.cos(sAngleRad) * flapLiftDist).toFixed(1),
-                dy: (Math.sin(sAngleRad) * flapLiftDist).toFixed(1),
+              createSvgEl("feGaussianBlur", {
+                in: "SourceAlpha",
                 stdDeviation: (8 + peelFrac * 12).toFixed(1),
-                "flood-color": sColor,
-                "flood-opacity": Math.min(0.45, Math.max(0.16, sOpacity * 1.05)).toFixed(3)
+                result: "flapBlur"
               })
             );
+            flapFilter.appendChild(
+              createSvgEl("feOffset", {
+                in: "flapBlur",
+                dx: (Math.cos(sAngleRad) * flapLiftDist).toFixed(1),
+                dy: (Math.sin(sAngleRad) * flapLiftDist).toFixed(1),
+                result: "flapOffset"
+              })
+            );
+            flapFilter.appendChild(
+              createSvgEl("feFlood", {
+                "flood-color": sColor,
+                "flood-opacity": Math.min(0.45, Math.max(0.16, sOpacity * 1.05)).toFixed(3),
+                result: "flapFlood"
+              })
+            );
+            flapFilter.appendChild(
+              createSvgEl("feComposite", {
+                in: "flapFlood",
+                in2: "flapOffset",
+                operator: "in",
+                result: "flapShadow"
+              })
+            );
+            const flapMerge = createSvgEl("feMerge");
+            flapMerge.appendChild(createSvgEl("feMergeNode", { in: "flapShadow" }));
+            flapMerge.appendChild(createSvgEl("feMergeNode", { in: "SourceGraphic" }));
+            flapFilter.appendChild(flapMerge);
             defs.appendChild(flapFilter);
 
             const castBlurFilter = createSvgEl("filter", {
               id: `flap-cast-blur-${sid}`,
               filterUnits: "userSpaceOnUse",
-              x: -1600,
-              y: -1600,
-              width: 4280,
-              height: 4280
+              x: fBoxX,
+              y: fBoxY,
+              width: fBoxW,
+              height: fBoxH
             });
             castBlurFilter.appendChild(
               createSvgEl("feGaussianBlur", { stdDeviation: (10 + peelFrac * 14).toFixed(1) })
@@ -5834,10 +5877,10 @@
               if (hasTexGrain) {
                 texOverlay.appendChild(
                   createSvgEl("rect", {
-                    x: -1600,
-                    y: -1600,
-                    width: 4280,
-                    height: 4280,
+                    x: fBoxX,
+                    y: fBoxY,
+                    width: fBoxW,
+                    height: fBoxH,
                     fill: "#808080",
                     filter: `url(#${grainFilterId})`,
                     style: "mix-blend-mode: overlay"
@@ -5861,10 +5904,10 @@
               });
               finishWrap.appendChild(
                 createSvgEl("rect", {
-                  x: -1600,
-                  y: -1600,
-                  width: 4280,
-                  height: 4280,
+                  x: fBoxX,
+                  y: fBoxY,
+                  width: fBoxW,
+                  height: fBoxH,
                   fill: `url(#sticker-finish-grad-${sid})`
                 })
               );
@@ -5886,26 +5929,42 @@
               });
               const castReflected = createSvgEl("g", { transform: reflectTransform });
               const castCut = createSvgEl("g", { "clip-path": `url(#peel-cut-clip-${sid})` });
-              castCut.appendChild(
-                createSvgEl("rect", {
-                  x: -400,
-                  y: -400,
-                  width: 1880,
-                  height: 1880,
-                  fill: sColor,
-                  mask: `url(#sticker-shape-mask-${sid})`
-                })
-              );
+              if (!isImageLayer && !edgeFilterId) {
+                const castShapeWrap = createSvgEl("g", { transform: layerTransform });
+                if (isBadge) {
+                  castShapeWrap.appendChild(createMockupCardShape(layer, { fill: sColor }));
+                } else {
+                  castShapeWrap.appendChild(
+                    createMockupEmblemGroup(basePaths, symTransforms, emblemScale, layer, {
+                      silhouetteOnly: true,
+                      fill: sColor,
+                      stroke: sColor
+                    })
+                  );
+                }
+                castCut.appendChild(castShapeWrap);
+              } else {
+                castCut.appendChild(
+                  createSvgEl("rect", {
+                    x: fBoxX,
+                    y: fBoxY,
+                    width: fBoxW,
+                    height: fBoxH,
+                    fill: sColor,
+                    mask: `url(#sticker-shape-mask-${sid})`
+                  })
+                );
+              }
               castReflected.appendChild(castCut);
               castShadowBlur.appendChild(castReflected);
               castShadowMasked.appendChild(castShadowBlur);
 
               castShadowMasked.appendChild(
                 createSvgEl("rect", {
-                  x: -400,
-                  y: -400,
-                  width: 1880,
-                  height: 1880,
+                  x: fBoxX,
+                  y: fBoxY,
+                  width: fBoxW,
+                  height: fBoxH,
                   fill: `url(#peel-crease-ao-${sid})`
                 })
               );
@@ -5924,10 +5983,10 @@
               const flapCut = createSvgEl("g", { "clip-path": `url(#peel-cut-clip-${sid})` });
               flapCut.appendChild(
                 createSvgEl("rect", {
-                  x: -400,
-                  y: -400,
-                  width: 1880,
-                  height: 1880,
+                  x: fBoxX,
+                  y: fBoxY,
+                  width: fBoxW,
+                  height: fBoxH,
                   fill: `url(#peel-flap-grad-${sid})`,
                   mask: `url(#sticker-shape-mask-${sid})`
                 })
@@ -9324,8 +9383,9 @@
 
           // Live Mockup Canvas Interaction: pointer light tilt, drag-anywhere 360° peel, & drag-to-move layer
           let sheenRaf = 0;
+          let dragRenderRaf = 0;
           let canvasDragging = false;
-          let peelSessionMode = "pending"; // "pending" | "free-angle" | "virtual-anchor"
+          let peelSessionMode = "pending"; // "pending" | "new-corner" | "virtual-anchor"
           let peelStartSvgX = 0;
           let peelStartSvgY = 0;
           let peelAnchorX = 0;
@@ -9336,6 +9396,15 @@
           let moveDragStartY = 0;
           let moveStartPosX = 0;
           let moveStartPosY = 0;
+
+          const scheduleDragRender = () => {
+            if (!dragRenderRaf) {
+              dragRenderRaf = requestAnimationFrame(() => {
+                dragRenderRaf = 0;
+                renderSvg();
+              });
+            }
+          };
 
           const toArtboardSvgPoint = (clientX, clientY, rect) => {
             const m = getArtboardMetrics();
@@ -9384,7 +9453,9 @@
 
             if (canvasDragging) {
               const layer = getActiveMockupLayer();
+              const screenDist = Math.hypot(e.clientX - moveDragStartX, e.clientY - moveDragStartY);
               if (state.mockup.dragMode === "move") {
+                if (screenDist < 3) return;
                 const m = getArtboardMetrics();
                 const svgRatioX = m.vbW / rect.width;
                 const svgRatioY = m.vbH / rect.height;
@@ -9397,49 +9468,74 @@
                   el.layerPosXVal.textContent = `${nextX}px`;
                   el.layerPosYSlider.value = nextY;
                   el.layerPosYVal.textContent = `${nextY}px`;
-                  renderSvg();
+                  scheduleDragRender();
                 }
               } else {
                 const pt = toArtboardSvgPoint(e.clientX, e.clientY, rect);
                 const dx = pt.x - peelStartSvgX;
                 const dy = pt.y - peelStartSvgY;
                 const moveDist = Math.hypot(dx, dy);
+                const curDir = getPeelDirection(layer.peelDir, peelStartAngle);
 
                 if (peelSessionMode === "pending") {
-                  if (moveDist < 4) return;
-                  const curDir = getPeelDirection(layer.peelDir, peelStartAngle);
+                  // Require at least 7 real screen pixels of movement before starting peel drag so touch contact never twitches
+                  if (screenDist < 7 || moveDist < 4) return;
                   const [worldCx, worldCy] = transformLayerPoint(540, 540, layer);
-                  const dotAxis = (dx / moveDist) * curDir.nx + (dy / moveDist) * curDir.ny;
-                  const clickProjRelCenter = (peelStartSvgX - worldCx) * curDir.nx + (peelStartSvgY - worldCy) * curDir.ny;
+                  const relStartX = peelStartSvgX - worldCx;
+                  const relStartY = peelStartSvgY - worldCy;
+                  const distFromCenter = Math.hypot(relStartX, relStartY);
+                  const inwardX = distFromCenter > 1 ? -relStartX / distFromCenter : 0;
+                  const inwardY = distFromCenter > 1 ? -relStartY / distFromCenter : 0;
+                  const dragUx = dx / moveDist;
+                  const dragUy = dy / moveDist;
+                  const inwardDot = dragUx * inwardX + dragUy * inwardY;
+                  const cornerAlignWithExisting = inwardX * curDir.nx + inwardY * curDir.ny;
 
-                  if (peelStartVal > 5 && Math.abs(dotAxis) > 0.84 && clickProjRelCenter < 110) {
+                  if (peelStartVal <= 3 || (distFromCenter > 155 && inwardDot > 0.5 && cornerAlignWithExisting < 0.4)) {
+                    peelSessionMode = "new-corner";
+                    peelAnchorX = peelStartSvgX;
+                    peelAnchorY = peelStartSvgY;
+                  } else {
                     const existingSpan = (peelStartVal / 100) * 320;
                     peelSessionMode = "virtual-anchor";
                     peelAnchorX = peelStartSvgX - curDir.nx * existingSpan;
                     peelAnchorY = peelStartSvgY - curDir.ny * existingSpan;
-                  } else {
-                    peelSessionMode = "free-angle";
-                    peelAnchorX = peelStartSvgX;
-                    peelAnchorY = peelStartSvgY;
                   }
                 }
 
                 const vx = pt.x - peelAnchorX;
                 const vy = pt.y - peelAnchorY;
-                const spanDist = Math.hypot(vx, vy);
-                const nextPeel = Math.max(0, Math.min(100, Math.round((spanDist / 320) * 100)));
-
+                let nextPeel = layer.peel;
                 let nextAngle = layer.peelAngle;
-                if (spanDist >= (peelSessionMode === "virtual-anchor" ? 20 : 4)) {
-                  nextAngle = normalizePeelAngle((Math.atan2(vy, vx) * 180) / Math.PI);
-                  layer.peelDir = getNearestPeelDirEntry(nextAngle).key;
+
+                if (peelSessionMode === "virtual-anchor") {
+                  const projAlongStart = vx * curDir.nx + vy * curDir.ny;
+                  if (projAlongStart <= 6) {
+                    // Pushing the flap all the way back toward the peeled edge flattens smoothly to 0% without flipping 180°
+                    nextPeel = 0;
+                    nextAngle = peelStartAngle;
+                  } else {
+                    const spanDist = Math.hypot(vx, vy);
+                    nextPeel = Math.max(0, Math.min(100, Math.round((spanDist / 320) * 100)));
+                    if (projAlongStart >= 48 && spanDist >= 48) {
+                      nextAngle = normalizePeelAngle((Math.atan2(vy, vx) * 180) / Math.PI);
+                      layer.peelDir = getNearestPeelDirEntry(nextAngle).key;
+                    }
+                  }
+                } else {
+                  const spanDist = Math.hypot(vx, vy);
+                  nextPeel = Math.max(0, Math.min(100, Math.round((spanDist / 320) * 100)));
+                  if (screenDist >= 10 && spanDist >= 32) {
+                    nextAngle = normalizePeelAngle((Math.atan2(vy, vx) * 180) / Math.PI);
+                    layer.peelDir = getNearestPeelDirEntry(nextAngle).key;
+                  }
                 }
 
-                if (nextPeel !== layer.peel || Math.abs(nextAngle - (layer.peelAngle ?? 45)) > 0.35) {
+                if (nextPeel !== layer.peel || Math.abs(nextAngle - (layer.peelAngle ?? 45)) > 0.45) {
                   layer.peel = nextPeel;
                   layer.peelAngle = nextAngle;
                   syncLivePeelUi(layer);
-                  renderSvg();
+                  scheduleDragRender();
                 }
               }
             } else if (!sheenRaf) {
@@ -9448,7 +9544,8 @@
           });
 
           el.artboardFrame.addEventListener("pointerdown", (e) => {
-            if (state.viewMode !== "mockup" || e.button !== 0) return;
+            if (state.viewMode !== "mockup" || (e.pointerType === "mouse" && e.button !== 0)) return;
+            e.preventDefault();
             const rect = el.artboardFrame.getBoundingClientRect();
             if (rect.width <= 0) return;
             const hitEl = e.target && typeof e.target.closest === "function"
@@ -9485,6 +9582,11 @@
           });
 
           const endCanvasDrag = () => {
+            if (dragRenderRaf) {
+              cancelAnimationFrame(dragRenderRaf);
+              dragRenderRaf = 0;
+              renderSvg();
+            }
             canvasDragging = false;
             peelSessionMode = "pending";
           };
