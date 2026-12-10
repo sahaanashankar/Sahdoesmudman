@@ -2153,7 +2153,7 @@
               <span class="rail-micro-label">Download</span>
               <div class="rail-export-links">
                 <button id="rail-export-svg-btn" type="button" class="rail-export-btn">
-                  <span>Vector SVG</span>
+                  <span>SVG</span>
                   <span class="rail-arrow" aria-hidden="true">↓</span>
                 </button>
                 <button id="rail-export-png-btn" type="button" class="rail-export-btn">
@@ -3166,15 +3166,9 @@
                 </div>
               </div>
 
-              <div class="panel-section-rule">
+              <div id="diecut-row" class="panel-section-rule">
                 <div class="toggle-stack">
                   <label class="toggle-row">
-                    <span class="toggle-row-text">5×9 Construction Grid</span>
-                    <input id="toggle-grid" class="toggle-input" type="checkbox" checked />
-                    <span class="switch"></span>
-                  </label>
-
-                  <label class="toggle-row" id="diecut-row">
                     <span class="toggle-row-text">Die-Cut Sticker Border</span>
                     <input id="toggle-diecut" class="toggle-input" type="checkbox" />
                     <span class="switch"></span>
@@ -3272,11 +3266,14 @@
               <div class="about-hero">
                 <h1 class="about-display-h1">About</h1>
                 <p class="about-lead">
-                  Named after Amudmani, a blend of my grandparents' names, Mudman is an experimental monospaced variable
-                  display typeface. Built on a 5x9 grid, its upright, backward, and forward slant states reflect both
-                  past learnings and future momentum.
+                  Mudman is a monospaced display typeface by Sahaana Shankar, named after Amudmani, a blend of her
+                  grandparents' names and also what they go by. Built on a 5×9 grid, its backward, upright, and
+                  forward slant styles bridge memory, presence, and momentum.
                   <br /><br />
-                  For further information on Mudman at
+                  This generator turns Mudman's letterforms into symmetrical glyphs, modular patterns, and die-cut
+                  stickers ready to export as SVG or PNG.
+                  <br /><br />
+                  Explore the full Mudman case study at
                   <a
                     href="https://sahaana.co.uk/mudman"
                     target="_blank"
@@ -3438,7 +3435,6 @@
           stickerColor: "#f4f3ee",
           activeColorSlot: "outerColor",
           lockContourColor: false,
-          showGrid: true,
           dieCutBorder: false,
           viewMode: "single", // "single" | "pattern" | "mockup"
           canvasWidth: 1080,
@@ -3756,7 +3752,6 @@
           randomPaletteBtn: document.getElementById("random-palette-btn"),
           swapCoreOuterBtn: document.getElementById("swap-core-outer-btn"),
           cycleColorsBtn: document.getElementById("cycle-colors-btn"),
-          toggleGrid: document.getElementById("toggle-grid"),
           toggleDiecut: document.getElementById("toggle-diecut"),
           diecutRow: document.getElementById("diecut-row"),
           patternControls: document.getElementById("pattern-controls"),
@@ -4200,12 +4195,18 @@
                   state.loadedFonts = state.loadedFonts.filter((f) => f.id !== id);
                   if (state.activeFontId === id) {
                     state.activeFontId = state.loadedFonts[0]?.id || null;
+                    const nextEntry = getActiveFontEntry();
+                    if (nextEntry) {
+                      state.masterStep = nextEntry.role;
+                      state.slantAngle = 0;
+                    }
                   }
                   if (state.loadedFonts.length === 0) {
                     state.builtinInRandomPool = true;
                     state.fontPoolCustomized = false;
                     state.fontPoolPreset = "allUploaded";
                   }
+                  syncSlantButtons();
                   syncFontUi();
                   renderSvg();
                 });
@@ -4523,144 +4524,6 @@
             return `${rw}:${rh}`;
           }
           return `${(w / h).toFixed(2)}:1`;
-        }
-
-        function buildConstructionGrid(m = getArtboardMetrics()) {
-          const gridGroup = createSvgEl("g", {
-            id: "construction-grid",
-            "pointer-events": "none"
-          });
-
-          // Pick grid stroke so it stays subtle even on bright/lime backgrounds
-          const isLightBg = state.bgColor !== "transparent" && hexToHsl(state.bgColor).l > 52;
-          const gridColor = isLightBg ? "#59402c" : "#ccef03";
-          const gridOpacity = "0.10";
-
-          if (state.viewMode === "single") {
-            // 5x9 architectural glyph grid centered at (m.cx, m.cy)
-            const unit = 100 * BASE_EMBLEM_SCALE; // 66px per module
-            const cols = 5;
-            const rows = 9;
-            const w = cols * unit;
-            const h = rows * unit;
-            const left = m.cx - w / 2;
-            const top = m.cy - h / 2;
-
-            // Outer 5x9 frame
-            gridGroup.appendChild(
-              createSvgEl("rect", {
-                x: left.toFixed(2),
-                y: top.toFixed(2),
-                width: w.toFixed(2),
-                height: h.toFixed(2),
-                fill: "none",
-                stroke: gridColor,
-                "stroke-opacity": gridOpacity,
-                "stroke-width": "1.5"
-              })
-            );
-
-            // Vertical 5-column divisions + extended hairlines
-            for (let c = 1; c < cols; c++) {
-              const x = left + c * unit;
-              gridGroup.appendChild(
-                createSvgEl("line", {
-                  x1: x.toFixed(2),
-                  y1: top.toFixed(2),
-                  x2: x.toFixed(2),
-                  y2: (top + h).toFixed(2),
-                  stroke: gridColor,
-                  "stroke-opacity": gridOpacity,
-                  "stroke-width": "1"
-                })
-              );
-            }
-
-            // Horizontal 9-row divisions
-            for (let r = 1; r < rows; r++) {
-              const y = top + r * unit;
-              gridGroup.appendChild(
-                createSvgEl("line", {
-                  x1: left.toFixed(2),
-                  y1: y.toFixed(2),
-                  x2: (left + w).toFixed(2),
-                  y2: y.toFixed(2),
-                  stroke: gridColor,
-                  "stroke-opacity": gridOpacity,
-                  "stroke-width": "1"
-                })
-              );
-            }
-
-            // Full-artboard center symmetry axes
-            gridGroup.appendChild(
-              createSvgEl("line", {
-                x1: m.cx.toFixed(2),
-                y1: "0",
-                x2: m.cx.toFixed(2),
-                y2: m.vbH.toFixed(2),
-                stroke: gridColor,
-                "stroke-opacity": "0.14",
-                "stroke-width": "1",
-                "stroke-dasharray": "6 6"
-              })
-            );
-            gridGroup.appendChild(
-              createSvgEl("line", {
-                x1: "0",
-                y1: m.cy.toFixed(2),
-                x2: m.vbW.toFixed(2),
-                y2: m.cy.toFixed(2),
-                stroke: gridColor,
-                "stroke-opacity": "0.14",
-                "stroke-width": "1",
-                "stroke-dasharray": "6 6"
-              })
-            );
-          } else {
-            // Pattern grid construction guides anchored around canvas center
-            const n = state.gridSize;
-            const cell = ARTBOARD_SIZE / n;
-            const originX = (m.vbW - n * cell) / 2;
-            const originY = (m.vbH - n * cell) / 2;
-            const minCol = Math.floor(-originX / cell);
-            const maxCol = Math.ceil((m.vbW - originX) / cell);
-            const minRow = Math.floor(-originY / cell);
-            const maxRow = Math.ceil((m.vbH - originY) / cell);
-
-            for (let c = minCol; c <= maxCol; c++) {
-              const posX = originX + c * cell;
-              if (posX <= 0.5 || posX >= m.vbW - 0.5) continue;
-              gridGroup.appendChild(
-                createSvgEl("line", {
-                  x1: posX.toFixed(2),
-                  y1: "0",
-                  x2: posX.toFixed(2),
-                  y2: m.vbH.toFixed(2),
-                  stroke: gridColor,
-                  "stroke-opacity": gridOpacity,
-                  "stroke-width": "1"
-                })
-              );
-            }
-            for (let r = minRow; r <= maxRow; r++) {
-              const posY = originY + r * cell;
-              if (posY <= 0.5 || posY >= m.vbH - 0.5) continue;
-              gridGroup.appendChild(
-                createSvgEl("line", {
-                  x1: "0",
-                  y1: posY.toFixed(2),
-                  x2: m.vbW.toFixed(2),
-                  y2: posY.toFixed(2),
-                  stroke: gridColor,
-                  "stroke-opacity": gridOpacity,
-                  "stroke-width": "1"
-                })
-              );
-            }
-          }
-
-          return gridGroup;
         }
 
         function extractPathCoords(d) {
@@ -6229,10 +6092,6 @@
               svg.appendChild(patternGroup);
             }
 
-            if (state.showGrid) {
-              svg.appendChild(buildConstructionGrid(m));
-            }
-
             updateSummaryMeta();
           } catch (err) {
             showFontError(`Render error: ${err?.message || "Unexpected SVG error."}`);
@@ -6319,10 +6178,6 @@
           clone.setAttribute("width", String(targetW || m.w));
           clone.setAttribute("height", String(targetH || m.h));
           clone.setAttribute("viewBox", `0 0 ${m.vbW} ${m.vbH}`);
-
-          // Remove editor-only construction grid from clean export
-          const grid = clone.querySelector("#construction-grid");
-          if (grid) grid.remove();
 
           if (forceTransparentBg) {
             for (const bgId of ["#artboard-bg-group", "#artboard-bg", "#artboard-bg-image", "#artboard-bg-dim"]) {
@@ -6723,13 +6578,24 @@
         // 11. UI SYNCHRONIZATION & EVENT WIRING
         // =========================================================================
         function syncSlantButtons() {
+          const activeEntry = getActiveFontEntry();
+          const effectiveAngle =
+            state.slantAngle !== 0
+              ? state.slantAngle
+              : activeEntry
+                ? state.masterStep === "backward"
+                  ? -17
+                  : state.masterStep === "forward"
+                    ? 17
+                    : 0
+                : 0;
           document.querySelectorAll("[data-master]").forEach((btn) => {
             btn.classList.toggle("is-active", btn.dataset.master === state.masterStep);
           });
           document.querySelectorAll("[data-skew]").forEach((btn) => {
-            btn.classList.toggle("is-active", Number(btn.dataset.skew) === state.slantAngle);
+            btn.classList.toggle("is-active", Number(btn.dataset.skew) === effectiveAngle);
           });
-          el.slantReadout.textContent = `${state.slantAngle > 0 ? "+" : ""}${state.slantAngle}°`;
+          el.slantReadout.textContent = `${effectiveAngle > 0 ? "+" : ""}${effectiveAngle}°`;
         }
 
         const COLOR_SLOT_LABELS = {
@@ -6896,7 +6762,6 @@
           el.lockContourColorRow.classList.toggle("is-locked", state.lockContourColor);
           el.randomPaletteBtn.disabled = state.lockContourColor;
           el.randomPaletteBtn.textContent = state.lockContourColor ? "Colours Locked" : "Randomise Colours";
-          el.toggleGrid.checked = state.showGrid;
           el.toggleDiecut.checked = state.dieCutBorder;
           el.togglePngTransparent.checked = state.pngTransparent;
 
@@ -7561,8 +7426,8 @@
           document.querySelectorAll("[data-nav-panel]").forEach((btn) => {
             const isMatch = btn.dataset.navPanel === state.activePanel;
             const highlight = btn.classList.contains("mobile-tab-btn")
-              ? isMatch
-              : isMatch && state.drawerOpen;
+              ? isMatch && !state.aboutOpen
+              : isMatch && state.drawerOpen && !state.aboutOpen;
             btn.classList.toggle("is-active", highlight);
           });
 
@@ -7590,10 +7455,10 @@
             el.mobileAboutBtn.classList.toggle("is-active", state.aboutOpen);
             el.mobileAboutBtn.setAttribute("aria-expanded", String(state.aboutOpen));
           }
-          if (state.aboutOpen && window.innerWidth <= 900 && state.drawerOpen) {
+          if (state.aboutOpen && state.drawerOpen) {
             state.drawerOpen = false;
-            syncDrawerUi();
           }
+          syncDrawerUi();
           updateSummaryMeta();
           if (!state.aboutOpen) {
             lastZoomPx = 0;
@@ -7606,7 +7471,12 @@
           document.querySelectorAll("[data-nav-panel]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const target = btn.dataset.navPanel;
+              const wasAboutOpen = state.aboutOpen;
+              if (wasAboutOpen) {
+                setAboutOpen(false);
+              }
               if (
+                !wasAboutOpen &&
                 !btn.classList.contains("mobile-tab-btn") &&
                 state.drawerOpen &&
                 state.activePanel === target
@@ -7767,7 +7637,10 @@
             btn.addEventListener("click", () => {
               const role = btn.dataset.master;
               state.masterStep = role;
-              const matchedMaster = state.loadedFonts.find((f) => f.role === role);
+              const matchedMaster =
+                state.activeFontId !== null
+                  ? state.loadedFonts.find((f) => f.role === role)
+                  : null;
               if (matchedMaster) {
                 state.activeFontId = matchedMaster.id;
                 state.slantAngle = 0;
@@ -7783,8 +7656,19 @@
           document.querySelectorAll("[data-skew]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const deg = Number(btn.dataset.skew);
-              state.slantAngle = deg;
-              state.masterStep = deg < 0 ? "backward" : deg > 0 ? "forward" : "upright";
+              const role = deg < 0 ? "backward" : deg > 0 ? "forward" : "upright";
+              state.masterStep = role;
+              const matchedMaster =
+                state.activeFontId !== null
+                  ? state.loadedFonts.find((f) => f.role === role)
+                  : null;
+              if (matchedMaster) {
+                state.activeFontId = matchedMaster.id;
+                state.slantAngle = 0;
+              } else {
+                state.slantAngle = deg;
+              }
+              syncFontUi();
               syncSlantButtons();
               renderSvg();
             });
@@ -8096,12 +7980,7 @@
             });
           });
 
-          // Grid, Sticker Border, Pattern Controls
-          el.toggleGrid.addEventListener("change", (e) => {
-            state.showGrid = e.target.checked;
-            renderSvg();
-          });
-
+          // Sticker Border & Pattern Controls
           el.toggleDiecut.addEventListener("change", (e) => {
             state.dieCutBorder = e.target.checked;
             renderSvg();
